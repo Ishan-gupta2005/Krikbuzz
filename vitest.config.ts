@@ -1,5 +1,21 @@
 import { defineConfig } from 'vitest/config';
+import { TEST_DATABASE_URL } from './server/test/testDatabase.ts';
+
+const env = { DATABASE_URL: TEST_DATABASE_URL };
 
 export default defineConfig({
-  test: { include: ['server/test/**/*.test.ts'] },
+  test: {
+    projects: [
+      // Unit tests need no database. Contract tests need the Postgres from docker compose.
+      { test: { name: 'unit', env, include: ['server/test/unit/*.test.ts'] } },
+      {
+        test: {
+          name: 'contract',
+          env,
+          include: ['server/test/contract/*.test.ts'],
+          globalSetup: 'server/test/contract/globalSetup.ts',
+        },
+      },
+    ],
+  },
 });

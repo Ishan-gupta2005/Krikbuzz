@@ -35,6 +35,29 @@ export interface Score {
   requiredRunRate: number | null;
 }
 
+// One ball as sent on the WebSocket and returned by GET /balls.
+export interface BallMessage extends Delivery {
+  type: 'ball';
+  seq: number; // per match, from 1, always +1, never resets
+  matchId: string;
+  cycle: number; // the demo match loops; each loop is a new cycle with a fresh score
+  runs: number; // everything the team gained: runsBat + extras
+  isWicket: boolean;
+  score: Score; // the innings score after this ball
+  commentary: string | null; // arrives later, in its own message
+  ts: string;
+}
+
+export interface MatchSummary {
+  id: string;
+  title: string;
+  teamA: string;
+  teamB: string;
+  status: 'live' | 'finished' | 'stopped';
+  cycle: number;
+  lastBall: BallMessage | null;
+}
+
 export interface BatterLine {
   name: string;
   runs: number;

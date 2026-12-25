@@ -1,0 +1,131 @@
+import type { BallMessage, InningsCard } from '../../../shared/types.ts';
+import { deleteOldBalls, getCycleBalls, getLastBall, insertBall } from '../db/balls.ts';
+import { getMatch, setCycle, setStatus } from '../db/matches.ts';
+import { applyBall, buildScorecard, isInningsOver, newInnings, toScore } from './reducer.ts';
+import { nextBall } from './simulator.ts';
+import { MALABAR, THAR } from './teams.ts';
+
+export interface LiveMatch {
+  id: string;
+  cycle: number;
+  lastSeq: number;
+  innings: InningsCard[]; // one card, or two once the chase has started
+}
+
+// Rebuilds a match from its stored balls. Used at boot and after any failed write, so the
+// database is always the truth and memory is only a copy of it.
+export async function loadLiveMatch(matchId: string): Promise<LiveMatch> {
+  const match = await getMatch(matchId);
+  if (!match) throw new Error(`Match ${matchId} does not exist`);
+  const balls = await getCycleBalls(matchId, match.cycle);
+  const lastBall = await getLastBall(matchId);
+  return {
+    id: matchId,
+    cycle: match.cycle,
+    lastSeq: lastBall?.seq ?? 0,
+    innings: buildScorecard(balls),
+  };
+}
+
+export function isMatchOver(live: LiveMatch): boolean {
+  const second = live.innings[1];
+  return second !== undefined && isInningsOver(second);
+}
+
+// Plays one ball: simulate, store, then update memory. If storing fails, this throws and
+// `live` is unchanged, so no fan ever sees a ball that could not be replayed later.
+export async function playBall(live: LiveMatch): Promise<BallMessage> {
+  if (isMatchOver(live)) await startNextCycle(live);
+
+  const card = currentInnings(live);
+  // The teams take turns to bat first.
+  const malabarBats = (card.innings === 1) === (live.cycle % 2 === 1);
+  const delivery = malabarBats
+    ? nextBall(card, MALABAR, THAR, Math.random)
+    : nextBall(card, THAR, MALABAR, Math.random);
+  const updatedCard = applyBall(card, delivery);
+
+  const message: BallMessage = {
+    ...delivery,
+    type: 'ball',
+    seq: live.lastSeq + 1,
+    matchId: live.id,
+    cycle: live.cycle,
+    runs: delivery.runsBat + delivery.extras,
+    isWicket: delivery.wicket !== null,
+    score: toScore(updatedCard),
+    commentary: null,
+    ts: new Date().toISOString(),
+  };
+  await insertBall(message);
+
+  live.lastSeq = message.seq;
+  live.innings[card.innings - 1] = updatedCard;
+  return message;
+}
+
+function currentInnings(live: LiveMatch): InningsCard {
+  const firstToBat = live.cycle % 2 === 1 ? MALABAR.name : THAR.name;
+  const secondToBat = live.cycle % 2 === 1 ? THAR.name : MALABAR.name;
+  const [first, second] = live.innings;
+  if (!first) return newInnings(1, firstToBat, null);
+  if (!isInningsOver(first)) return first;
+  return second ?? newInnings(2, secondToBat, first.runs + 1);
+}
+
+async function startNextCycle(live: LiveMatch): Promise<void> {
+  const cycle = live.cycle + 1;
+  await setCycle(live.id, cycle);
+  await deleteOldBalls(live.id, cycle);
+  live.cycle = cycle;
+  live.innings = [];
+}
+
+// --- The timer loop ---
+
+interface Loop {
+  timer: NodeJS.Timeout | null;
+  stopped: boolean;
+}
+const loops = new Map<string, Loop>();
+
+export interface LoopOptions {
+  intervalMs: number;
+  repeat: boolean; // the demo match repeats forever, a simulated match is played once
+}
+
+export function startLoop(matchId: string, { intervalMs, repeat }: LoopOptions): void {
+  stopLoop(matchId);
+  const loop: Loop = { timer: null, stopped: false };
+  loops.set(matchId, loop);
+  let live: LiveMatch | null = null;
+
+  async function tick() {
+    const startedAt = Date.now();
+    try {
+      live ??= await loadLiveMatch(matchId);
+      if (isMatchOver(live) && !repeat) {
+        stopLoop(matchId);
+        await setStatus(matchId, 'finished');
+        return;
+      }
+      await playBall(live);
+    } catch (err) {
+      // The write may or may not have reached the database, so reload before the next ball.
+      live = null;
+      console.error(`Ball failed for match ${matchId}:`, err instanceof Error ? err.message : err);
+    }
+    // Schedule only after this ball is done, so two ticks never overlap. The time already
+    // spent is taken off, which keeps the pace steady.
+    if (!loop.stopped) loop.timer = setTimeout(tick, Math.max(0, intervalMs - (Date.now() - startedAt)));
+  }
+  void tick();
+}
+
+export function stopLoop(matchId: string): void {
+  const loop = loops.get(matchId);
+  if (!loop) return;
+  loop.stopped = true;
+  if (loop.timer) clearTimeout(loop.timer);
+  loops.delete(matchId);
+}
