@@ -64,11 +64,11 @@ docker compose -f docker-compose.yml -f docker-compose.scale.yml up -d --build
 | M2 | Every ball stored with a sequence number, scoreboard and full scorecard | works |
 | M3 | WebSocket feed, replay after a reconnect | works |
 | M4 | Predictions: lock, one per over, scoring, live leaderboard | works |
-| M5 | Chat, 5 messages per 10 seconds, moderation with 422 | works with the word list; AI classifier written, not yet tried with a real key |
-| M6 | Commentary for every ball, "Ask the match" | works with templates and rules; AI wording written, not yet tried with real keys |
+| M5 | Chat, 5 messages per 10 seconds, moderation with 422 | works: word list first, then the AI classifier |
+| M6 | Commentary for every ball, "Ask the match" | works, with templates and rules when no AI answers |
 | M7 | Phone layout, loading, empty and error states, keyboard and screen reader basics | works |
 | G1 | Two instances with Redis | works locally: same balls, takeover, shared rate limits; the live link will run one instance |
-| G2 | Innings summary with 3 highlights | works with a template; AI wording not yet tried with real keys |
+| G2 | Innings summary with 3 highlights | works, with a template when no AI answers |
 | Bonus | Voice questions, offline scorecard, push for wickets | not built |
 
 ## API
@@ -129,6 +129,8 @@ Some places where its first attempt was wrong, and what showed it:
   Chrome showed it: an effect returned the promise of `scrollIntoView`, and React called it as a function.
 - **Fans on the second instance got no balls.** The two-instance script showed it: Redis was connected before the code
   that waits for the connection event ran.
+- **AI commentary told a story the data does not hold**: "gets off the mark" for a batter who already had runs, "finishes the
+  over" in the middle of one. Reading 60 real lines showed it. These lines are now test cases, and the check refuses them.
 - **"Every number must be in the facts" was too weak a check for AI answers**, because it let one player have another
   player's runs. Now numbers in a sentence about a player must come from that player's own line.
 - **Every reconnecting fan cost a database query**, although the design said the replay comes from memory. A load run on an

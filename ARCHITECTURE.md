@@ -85,7 +85,7 @@ which leaves no duplicate. See [client.ts](server/src/realtime/client.ts).
 
 Commentary works the same way with a smaller world: the model sees one ball's data, and
 [commentaryCheck.ts](server/src/ai/commentaryCheck.ts) refuses a six that was a four, a wicket that did not fall, a
-fielding position, a milestone. Teams and players are invented, so the model knows nothing about them from elsewhere.
+fielding position, a milestone, the end of an over, or how the ball was played. Teams and players are invented, so the model knows nothing about them from elsewhere.
 
 **Known limit:** the check compares facts, not meaning. A true number in a wrong statement can pass if the sentence names
 nobody and no rule covers the question. The cost on the other side: questions that need new arithmetic are refused.
