@@ -72,7 +72,7 @@ docker compose -f docker-compose.yml -f docker-compose.scale.yml up -d --build
 | G2 | Innings summary with 3 highlights | works, with a template when no AI answers |
 | Bonus | Voice questions in "Ask the match", with a spoken answer | works in browsers with speech recognition (Chrome, Edge, Safari); hidden in others. The browser may send the audio to its maker to recognise it |
 | Bonus | Installable app, scorecard works offline | works after the first visit; a banner shows how old the score is |
-| Bonus | Push notifications for wickets, for 30 minutes per tap on the bell | built, and tested in Chrome with real alerts. The bell shows only on a server that has VAPID keys. **Not switched on on the live link yet** |
+| Bonus | Push notifications for wickets, for 30 minutes per tap on the bell | works, tested on the live link with Chrome on a PC. On an iPhone only after adding the app to the home screen, which we have not tested |
 
 ## API
 
