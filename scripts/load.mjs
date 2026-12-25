@@ -32,6 +32,8 @@ function connect(fan) {
       else arrivals.set(message.seq, [...(arrivals.get(message.seq) ?? []), now]);
     });
     ws.on('error', reject);
+    // Too late to matter once the fan is live, because the promise is then already settled.
+    ws.on('close', (code) => reject(new Error(`the server closed a new connection with code ${code}`)));
     fan.ws = ws;
   });
 }

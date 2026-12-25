@@ -2,7 +2,7 @@ import type { Server } from 'node:http';
 import { WebSocketServer, type WebSocket } from 'ws';
 import { getMatch } from '../db/matches.ts';
 import { newClient } from './client.ts';
-import { join, leave } from './hub.ts';
+import { isInMemory, join, leave } from './hub.ts';
 
 const PING_EVERY_MS = 25_000;
 const MAX_UNSENT_BYTES = 1_000_000;
@@ -36,7 +36,7 @@ async function connect(ws: WebSocket, params: URLSearchParams): Promise<void> {
   ws.on('error', () => ws.terminate());
 
   const matchId = params.get('matchId') ?? '';
-  if (!(await getMatch(matchId))) {
+  if (!isInMemory(matchId) && !(await getMatch(matchId))) {
     ws.close(1008, 'Unknown match');
     return;
   }

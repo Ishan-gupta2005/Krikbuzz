@@ -2,12 +2,13 @@ import type { BallMessage, ServerMessage } from '../../../shared/types.ts';
 import { getBallsSince } from '../db/balls.ts';
 import { deliver, replay, toOutgoing, type Client } from './client.ts';
 
-const RECENT_BALLS = 600; // about 25 minutes of play, more than a whole cycle
+const RECENT_BALLS = 600; // more than the two cycles of balls the database keeps
 
 interface Room {
   clients: Set<Client>;
-  recent: BallMessage[]; // latest balls in memory, so most reconnects never touch the database
-  lastSeq: number; // 0 until the first ball after boot
+  recent: BallMessage[]; // the stored balls in memory, so a returning crowd never touches the database
+  loading: Promise<void> | null; // set by the first fan who needs `recent`, shared by all others
+  lastSeq: number; // the last ball sent or loaded, 0 before that
   queue: Promise<void>; // messages are handled one at a time, in order
 }
 const rooms = new Map<string, Room>();
@@ -15,7 +16,7 @@ const rooms = new Map<string, Room>();
 function roomOf(matchId: string): Room {
   let room = rooms.get(matchId);
   if (!room) {
-    room = { clients: new Set(), recent: [], lastSeq: 0, queue: Promise.resolve() };
+    room = { clients: new Set(), recent: [], loading: null, lastSeq: 0, queue: Promise.resolve() };
     rooms.set(matchId, room);
   }
   return room;
@@ -80,7 +81,29 @@ export function leave(matchId: string, client: Client): void {
 }
 
 async function missedBalls(matchId: string, room: Room, since: number): Promise<BallMessage[]> {
-  const oldest = room.recent[0];
-  if (oldest && oldest.seq <= since + 1) return room.recent.filter((ball) => ball.seq > since);
-  return getBallsSince(matchId, since);
+  await loadRecent(matchId);
+  return room.recent.filter((ball) => ball.seq > since);
+}
+
+// After a restart the memory is empty while everybody reconnects at once. The balls are read
+// from the database one time, and all fans wait for that same read.
+export function loadRecent(matchId: string): Promise<void> {
+  const room = roomOf(matchId);
+  room.loading ??= getBallsSince(matchId, 0).then(
+    (stored) => {
+      const firstLive = room.recent[0]?.seq ?? Infinity; // balls may have been sent meanwhile
+      room.recent = [...stored.filter((ball) => ball.seq < firstLive), ...room.recent].slice(-RECENT_BALLS);
+      // 0 means no ball was sent to anybody yet, so nobody misses one by starting from here.
+      if (room.lastSeq === 0) room.lastSeq = room.recent.at(-1)?.seq ?? 0;
+    },
+    (err) => {
+      room.loading = null; // the next fan tries again
+      throw err;
+    },
+  );
+  return room.loading;
+}
+
+export function isInMemory(matchId: string): boolean {
+  return (rooms.get(matchId)?.recent.length ?? 0) > 0;
 }

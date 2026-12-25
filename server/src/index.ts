@@ -1,16 +1,19 @@
 import { createServer } from 'node:http';
 import { config } from './config.ts';
+import { DEMO_ID } from './cricket/engine.ts';
 import { migrate } from './db/migrate.ts';
 import { pool } from './db/pool.ts';
 import { seed } from './db/seed.ts';
 import { createApp } from './http/app.ts';
 import { listenToOthers } from './realtime/bus.ts';
+import { loadRecent } from './realtime/hub.ts';
 import { shareInterest } from './realtime/interest.ts';
 import { giveUpLead, runElection } from './realtime/leader.ts';
 import { attachWebSocket } from './realtime/socket.ts';
 
 await migrate(pool);
 await seed();
+await loadRecent(DEMO_ID); // before the fans of the previous version come back
 
 const server = createServer(createApp());
 const wss = attachWebSocket(server);
