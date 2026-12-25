@@ -1,0 +1,25 @@
+import { z } from 'zod';
+
+// Every setting the server reads from the environment, checked once at boot,
+// so a missing value fails at start-up and not in the middle of a match.
+const envSchema = z.object({
+  DATABASE_URL: z.string().min(1),
+  DATABASE_SSL: z.enum(['true', 'false']).default('false'),
+  PORT: z.coerce.number().int().default(3000),
+  SIM_INTERVAL_MS: z.coerce.number().int().min(500).max(3000).default(2500),
+});
+
+const parsed = envSchema.safeParse(process.env);
+if (!parsed.success) {
+  // Print only the variable names and reasons, never the values.
+  const problems = parsed.error.issues.map((i) => `  ${i.path.join('.')}: ${i.message}`);
+  throw new Error(`Invalid environment:\n${problems.join('\n')}`);
+}
+const env = parsed.data;
+
+export const config = {
+  databaseUrl: env.DATABASE_URL,
+  databaseSsl: env.DATABASE_SSL === 'true',
+  port: env.PORT,
+  simIntervalMs: env.SIM_INTERVAL_MS,
+};

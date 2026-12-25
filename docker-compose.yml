@@ -1,0 +1,21 @@
+# Local development services. The app itself runs with `npm run dev`.
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: krikbuzz
+      POSTGRES_PASSWORD: krikbuzz
+      POSTGRES_DB: krikbuzz
+    ports: ['5432:5432']
+    volumes: ['pgdata:/var/lib/postgresql/data']
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U krikbuzz']
+      interval: 2s
+      retries: 20
+
+  redis:
+    image: redis:8-alpine
+    ports: ['6379:6379']
+
+volumes:
+  pgdata:
