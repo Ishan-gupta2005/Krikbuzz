@@ -116,9 +116,12 @@ docker compose -f docker-compose.yml -f docker-compose.scale.yml up -d --build
 
 | Where | Slowest fan behind the first | Longest gap between balls | Replay |
 |---|---|---|---|
-| **Live link**, one instance on the free plan | 15 ms | 2003 ms | complete, in order |
+| **Live link**, one instance on the free plan, last run | 206 ms | 2011 ms | complete, in order |
 | Local, one instance | 8 ms | 2080 ms | complete, in order |
 | Local, two instances with Redis, 50 fans on each at the same time | 24 ms | 2321 ms | complete, in order |
+
+On the live link the delay changes from run to run: the run before showed 15 ms, and the very first one failed with 1879 ms for one ball and a gap
+of 3110 ms. We did not find the cause, and it has not come back.
 
 The local run with two instances used two Node processes next to each other. In containers behind nginx, the same test showed 21 ms and a complete
 replay, but one gap of 3402 ms, which is over the limit. The clock of Docker on that PC runs 8% slow and jumps, also in an empty
