@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { isAllowed } from '../../chat/moderation.ts';
 import { deleteChatMessage, insertChatMessage, listChatMessages } from '../../db/chat.ts';
 import { createRateLimiter } from '../../rateLimiter.ts';
-import { publish } from '../../realtime/hub.ts';
+import { publish } from '../../realtime/bus.ts';
 import { requireAdmin, requireAuth, userOf } from '../middleware/auth.ts';
 import { HttpError } from '../middleware/error.ts';
 import { loadMatch, matchOf } from '../middleware/match.ts';

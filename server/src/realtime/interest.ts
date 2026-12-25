@@ -1,14 +1,26 @@
-import { hasFans } from './hub.ts';
+import { onCommand, sendCommand } from './bus.ts';
+import { matchesWithFans } from './hub.ts';
 
-const STAYS_INTERESTED_MS = 3 * 60_000;
-const lastRequest = new Map<string, number>();
+// Is anybody following a match? AI calls are only spent on matches that somebody follows.
+// The uptime pinger does not count, because /api/health does not belong to a match.
+const STAYS_FOLLOWED_MS = 3 * 60_000;
+const lastSeen = new Map<string, number>();
 
 export function noteRequest(matchId: string): void {
-  lastRequest.set(matchId, Date.now());
+  lastSeen.set(matchId, Date.now());
 }
 
-// Is anybody following this match? AI calls are only spent on matches that somebody follows.
-// The uptime pinger does not count, because /api/health does not belong to a match.
 export function isFollowed(matchId: string): boolean {
-  return hasFans(matchId) || Date.now() - (lastRequest.get(matchId) ?? 0) < STAYS_INTERESTED_MS;
+  return matchesWithFans().includes(matchId) || Date.now() - (lastSeen.get(matchId) ?? 0) < STAYS_FOLLOWED_MS;
+}
+
+// Commentary is written by the instance that plays the match, but the fans may be connected
+// to another one. So every instance tells the others once a minute which matches are watched.
+export function shareInterest(): void {
+  onCommand((command) => {
+    if (command.type === 'followed') noteRequest(command.matchId);
+  });
+  setInterval(() => {
+    for (const matchId of matchesWithFans()) sendCommand({ type: 'followed', matchId });
+  }, 60_000);
 }

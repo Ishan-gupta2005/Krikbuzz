@@ -7,6 +7,8 @@ const envSchema = z.object({
   DATABASE_SSL: z.enum(['true', 'false']).default('false'),
   // Signs the login tokens. Anyone who knows it can log in as anyone.
   JWT_SECRET: z.string().min(16),
+  // Optional. Needed only to run more than one instance.
+  REDIS_URL: z.string().optional(),
   // Optional. Without a key, that provider is skipped.
   GEMINI_API_KEY: z.string().optional(),
   GROQ_API_KEY: z.string().optional(),
@@ -26,6 +28,7 @@ export const config = {
   databaseUrl: env.DATABASE_URL,
   databaseSsl: env.DATABASE_SSL === 'true',
   jwtSecret: env.JWT_SECRET,
+  redisUrl: env.REDIS_URL,
   geminiKey: env.GEMINI_API_KEY,
   groqKey: env.GROQ_API_KEY,
   port: env.PORT,

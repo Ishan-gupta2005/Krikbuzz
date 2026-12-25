@@ -21,23 +21,24 @@ function roomOf(matchId: string): Room {
   return room;
 }
 
-// Sends a message to every fan of the match.
-export function publish(matchId: string, message: ServerMessage): void {
+// Sends a message to every fan of the match on this instance. Other files use bus.ts, which
+// also reaches the other instances.
+export function publishToFans(matchId: string, message: ServerMessage): void {
   const room = roomOf(matchId);
   room.queue = room.queue
     .then(() => (message.type === 'ball' ? publishBall(matchId, room, message) : fanOut(room, message)))
     .catch((err) => console.error(`Publish failed for match ${matchId}:`, err));
 }
 
-export function hasFans(matchId: string): boolean {
-  return (rooms.get(matchId)?.clients.size ?? 0) > 0;
+export function matchesWithFans(): string[] {
+  return [...rooms].filter(([, room]) => room.clients.size > 0).map(([matchId]) => matchId);
 }
 
 async function publishBall(matchId: string, room: Room, ball: BallMessage): Promise<void> {
   if (ball.seq <= room.lastSeq) return; // already sent
 
-  // A ball can be stored without being published, for example if the database connection drops
-  // before the reply. The next ball reveals the hole, and it is filled from the log.
+  // A ball can be stored without arriving here: the database connection drops before the reply,
+  // or Redis loses a message. The next ball reveals the hole, and it is filled from the log.
   if (room.lastSeq > 0 && ball.seq > room.lastSeq + 1) {
     const stored = await getBallsSince(matchId, room.lastSeq);
     for (const missing of stored.filter((b) => b.seq < ball.seq)) sendBall(room, missing);

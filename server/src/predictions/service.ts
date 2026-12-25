@@ -1,7 +1,7 @@
 import type { InningsCard, LeaderboardEntry } from '../../../shared/types.ts';
 import { isInningsOver } from '../../../shared/reducer.ts';
 import { oversWithUnscoredPredictions, savePoints, topOfLeaderboard } from '../db/predictions.ts';
-import { publish } from '../realtime/hub.ts';
+import { publish } from '../realtime/bus.ts';
 import { BUCKETS, pointsFor } from './scoring.ts';
 
 export function isOverFinished(card: InningsCard, over: number): boolean {

@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { isLeading } from '../../cricket/runner.ts';
 import { getLastBall } from '../../db/balls.ts';
 import { INSTANCE_ID } from '../../instance.ts';
 
@@ -14,6 +15,7 @@ healthRouter.get('/health/details', async (_req, res) => {
   const lastBall = await getLastBall('demo').catch(() => null);
   res.json({
     instance: INSTANCE_ID,
+    leader: isLeading(),
     uptimeSeconds: Math.round(process.uptime()),
     demoLastSeq: lastBall?.seq ?? null,
     demoLastBallAt: lastBall?.ts ?? null,

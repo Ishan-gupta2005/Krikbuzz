@@ -5,7 +5,7 @@ import { deleteOldBalls, getCycleBalls, getLastBall, insertBall } from '../db/ba
 import { deleteOldChat } from '../db/chat.ts';
 import { getMatch, setCycle, setStatus } from '../db/matches.ts';
 import { scoreFinishedOvers } from '../predictions/service.ts';
-import { publish } from '../realtime/hub.ts';
+import { publish } from '../realtime/bus.ts';
 import { applyBall, buildScorecard, isInningsOver, isOverComplete, newInnings, toScore } from '../../../shared/reducer.ts';
 import { nextBall } from './simulator.ts';
 import { MALABAR, THAR } from './teams.ts';
@@ -121,10 +121,6 @@ interface Loop {
   stopped: boolean;
 }
 const loops = new Map<string, Loop>();
-
-export function isRunning(matchId: string): boolean {
-  return loops.has(matchId);
-}
 
 export function runningMatches(): string[] {
   return [...loops.keys()];

@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import type { BallMessage } from '../../../shared/types.ts';
 import { saveCommentary } from '../db/balls.ts';
-import { publish } from '../realtime/hub.ts';
+import { publish } from '../realtime/bus.ts';
 import { isFollowed } from '../realtime/interest.ts';
 import { isTrueToBall } from './commentaryCheck.ts';
 import { complete, hasLlm } from './llm.ts';

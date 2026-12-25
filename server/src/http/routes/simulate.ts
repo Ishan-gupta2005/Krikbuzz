@@ -1,8 +1,11 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { config } from '../../config.ts';
-import { DEMO_ID, isRunning, runningMatches, startLoop, stopLoop } from '../../cricket/engine.ts';
-import { createMatchIfMissing, deleteOldMatches, getMatch, setCycle, setStatus, withLastBall } from '../../db/matches.ts';
+import { DEMO_ID } from '../../cricket/engine.ts';
+import {
+  createMatchIfMissing, deleteOldMatches, getMatch, listMatches, setCycle, setStatus, withLastBall,
+} from '../../db/matches.ts';
+import { sendCommand } from '../../realtime/bus.ts';
 import { requireAdmin, requireAuth } from '../middleware/auth.ts';
 import { HttpError } from '../middleware/error.ts';
 import { parseBody } from '../validate.ts';
@@ -41,8 +44,8 @@ function clampInterval(intervalMs = config.simIntervalMs): number {
 async function stopMatch(matchId: string): Promise<void> {
   const match = await getMatch(matchId);
   if (!match) throw new HttpError(404, 'MATCH_NOT_FOUND', 'Match not found');
-  stopLoop(matchId);
   if (match.status === 'live') await setStatus(matchId, 'stopped');
+  sendCommand({ type: 'stop', matchId });
 }
 
 // Creates the match if it is new, continues it if it was stopped, and plays it again from the
@@ -51,17 +54,17 @@ async function startMatch(matchId: string, restart: boolean, intervalMs: number)
   if (!matchIdSchema.safeParse(matchId).success) {
     throw new HttpError(400, 'BAD_MATCH_ID', 'Use up to 40 lower-case letters, digits and dashes');
   }
-  if (isRunning(matchId) && !restart) return;
-  const othersRunning = runningMatches().filter((id) => id !== DEMO_ID && id !== matchId);
-  if (othersRunning.length >= MAX_SIMULATED) {
+  const matches = await listMatches();
+  const existing = matches.find((match) => match.id === matchId);
+  if (existing?.status === 'live' && !restart) return;
+  const othersLive = matches.filter((match) => match.status === 'live' && match.id !== DEMO_ID && match.id !== matchId);
+  if (othersLive.length >= MAX_SIMULATED) {
     throw new HttpError(409, 'TOO_MANY_MATCHES', `At most ${MAX_SIMULATED} simulated matches can run at once`);
   }
 
-  stopLoop(matchId);
   await createMatchIfMissing(matchId, `Simulated match: ${matchId}`);
-  const match = await getMatch(matchId);
-  if (match && (restart || match.status === 'finished')) await setCycle(matchId, match.cycle + 1);
+  if (existing && (restart || existing.status === 'finished')) await setCycle(matchId, existing.cycle + 1);
   await setStatus(matchId, 'live');
-  startLoop(matchId, intervalMs);
+  sendCommand({ type: 'start', matchId, intervalMs }); // the leading instance plays it
   await deleteOldMatches(MATCHES_KEPT);
 }

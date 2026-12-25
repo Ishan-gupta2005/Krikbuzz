@@ -19,8 +19,11 @@ export async function getMatch(id: string): Promise<Match | null> {
   return result.rows[0] ?? null;
 }
 
+// The demo match first, then the newest.
 export async function listMatches(): Promise<Match[]> {
-  const result = await pool.query<Match>(`SELECT ${COLUMNS} FROM matches ORDER BY created_at LIMIT 50`);
+  const result = await pool.query<Match>(
+    `SELECT ${COLUMNS} FROM matches ORDER BY id = 'demo' DESC, created_at DESC LIMIT 50`,
+  );
   return result.rows;
 }
 
