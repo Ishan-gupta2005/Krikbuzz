@@ -62,7 +62,8 @@ describe('engine', () => {
     expect(stale).toEqual(before);
   });
 
-  test('over three cycles seq never breaks, stored scores are right and old balls are pruned', async () => {
+  // Plays three whole matches, about 750 real database writes, so it gets more time than the default.
+  test('over three cycles seq never breaks, stored scores are right and old balls are pruned', { timeout: 30_000 }, async () => {
     const live = await createTestMatch();
     const seqs: number[] = [];
     for (const cycle of [1, 2, 3]) {

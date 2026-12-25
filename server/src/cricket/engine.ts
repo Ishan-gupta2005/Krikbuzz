@@ -1,6 +1,7 @@
 import type { BallMessage, InningsCard } from '../../../shared/types.ts';
 import { deleteOldBalls, getCycleBalls, getLastBall, insertBall } from '../db/balls.ts';
 import { getMatch, setCycle, setStatus } from '../db/matches.ts';
+import { publish } from '../realtime/hub.ts';
 import { applyBall, buildScorecard, isInningsOver, newInnings, toScore } from './reducer.ts';
 import { nextBall } from './simulator.ts';
 import { MALABAR, THAR } from './teams.ts';
@@ -32,7 +33,7 @@ export function isMatchOver(live: LiveMatch): boolean {
   return second !== undefined && isInningsOver(second);
 }
 
-// Plays one ball: simulate, store, then update memory. If storing fails, this throws and
+// Plays one ball: simulate, store, then send to fans. If storing fails, this throws and
 // `live` is unchanged, so no fan ever sees a ball that could not be replayed later.
 export async function playBall(live: LiveMatch): Promise<BallMessage> {
   if (isMatchOver(live)) await startNextCycle(live);
@@ -61,6 +62,7 @@ export async function playBall(live: LiveMatch): Promise<BallMessage> {
 
   live.lastSeq = message.seq;
   live.innings[card.innings - 1] = updatedCard;
+  publish(live.id, message);
   return message;
 }
 

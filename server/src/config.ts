@@ -6,7 +6,7 @@ const envSchema = z.object({
   DATABASE_URL: z.string().min(1),
   DATABASE_SSL: z.enum(['true', 'false']).default('false'),
   PORT: z.coerce.number().int().default(3000),
-  SIM_INTERVAL_MS: z.coerce.number().int().min(500).max(3000).default(2500),
+  SIM_INTERVAL_MS: z.coerce.number().int().min(500).max(3000).default(2000),
 });
 
 const parsed = envSchema.safeParse(process.env);

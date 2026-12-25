@@ -48,6 +48,11 @@ export interface BallMessage extends Delivery {
   ts: string;
 }
 
+// Everything the server can send on the WebSocket. Only balls have a `seq` field.
+export type ServerMessage =
+  | BallMessage
+  | { type: 'synced'; lastSeq: number }; // replay is finished, live messages follow
+
 export interface MatchSummary {
   id: string;
   title: string;

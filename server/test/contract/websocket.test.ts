@@ -1,0 +1,99 @@
+import { createServer, type Server } from 'node:http';
+import type { AddressInfo } from 'node:net';
+import { afterAll, beforeAll, expect, test } from 'vitest';
+import { WebSocket, type WebSocketServer } from 'ws';
+import type { ServerMessage } from '../../../shared/types.ts';
+import { playBall } from '../../src/cricket/engine.ts';
+import { insertBall } from '../../src/db/balls.ts';
+import { createApp } from '../../src/http/app.ts';
+import { attachWebSocket } from '../../src/realtime/socket.ts';
+import { createTestMatch, playBalls } from './helpers.ts';
+
+let server: Server;
+let wss: WebSocketServer;
+
+beforeAll(async () => {
+  server = createServer(createApp());
+  wss = attachWebSocket(server);
+  await new Promise<void>((done) => server.listen(0, done));
+});
+afterAll(() => {
+  for (const ws of wss.clients) ws.terminate();
+  wss.close();
+  server.close();
+});
+
+function connect(query: string) {
+  const ws = new WebSocket(`ws://localhost:${(server.address() as AddressInfo).port}/ws?${query}`);
+  const messages: ServerMessage[] = [];
+  ws.on('message', (data) => messages.push(JSON.parse(String(data))));
+  const closed = new Promise<number>((done) => ws.on('close', done));
+  // Waits until the messages received so far satisfy a condition.
+  const until = (condition: (all: ServerMessage[]) => boolean) =>
+    expect.poll(() => condition(messages), { timeout: 3000, interval: 5 }).toBe(true);
+  const seqs = () => messages.flatMap((m) => (m.type === 'ball' ? [m.seq] : []));
+  return { ws, messages, closed, until, seqs };
+}
+const isSynced = (all: ServerMessage[]) => all.some((m) => m.type === 'synced');
+
+test('every fan of a match gets every ball, and only of that match', async () => {
+  const live = await createTestMatch();
+  const other = await createTestMatch();
+  const fans = [1, 2, 3].map(() => connect(`matchId=${live.id}`));
+  await Promise.all(fans.map((fan) => fan.until(isSynced)));
+
+  await playBalls(other, 1);
+  const balls = await playBalls(live, 5);
+  for (const fan of fans) {
+    await fan.until(() => fan.seqs().length === 5);
+    expect(fan.messages.slice(1)).toEqual(balls);
+  }
+});
+
+test('a reconnecting fan gets the missed balls in order, then the live ones', async () => {
+  const live = await createTestMatch();
+  await playBalls(live, 8);
+  const fan = connect(`matchId=${live.id}&since=3`);
+  await fan.until(isSynced);
+  expect(fan.messages.map((m) => (m.type === 'ball' ? m.seq : m))).toEqual([4, 5, 6, 7, 8, { type: 'synced', lastSeq: 8 }]);
+  await playBall(live);
+  await fan.until(() => fan.seqs().includes(9));
+  expect(fan.seqs()).toEqual([4, 5, 6, 7, 8, 9]);
+});
+
+test('no gap and no duplicate for fans who connect while balls are being played', async () => {
+  const live = await createTestMatch();
+  await playBalls(live, 5);
+  const fans = [];
+  for (let i = 0; i < 20; i++) {
+    fans.push(connect(`matchId=${live.id}&since=2`));
+    await playBall(live);
+  }
+  for (const fan of fans) {
+    await fan.until(() => fan.seqs().at(-1) === 25);
+    expect(fan.seqs()).toEqual(Array.from({ length: 23 }, (_, i) => i + 3));
+  }
+});
+
+test('a ball that was stored but never published is filled in before the next one', async () => {
+  const live = await createTestMatch();
+  const [first] = await playBalls(live, 1);
+  const fan = connect(`matchId=${live.id}`);
+  await fan.until(isSynced);
+  await insertBall({ ...first!, seq: 2 });
+  live.lastSeq = 2;
+  await playBall(live);
+  await fan.until(() => fan.seqs().includes(3));
+  expect(fan.seqs()).toEqual([2, 3]);
+});
+
+test('a fan who missed nothing is told their own seq, even when the server just started', async () => {
+  const live = await createTestMatch();
+  const fan = connect(`matchId=${live.id}&since=12`);
+  await fan.until(isSynced);
+  expect(fan.messages).toEqual([{ type: 'synced', lastSeq: 12 }]);
+});
+
+test('an unknown match closes with 1008', async () => {
+  expect(await connect('matchId=nope').closed).toBe(1008);
+});
