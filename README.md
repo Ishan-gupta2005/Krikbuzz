@@ -5,7 +5,7 @@ once, and a fan who loses the network gets every missed ball back, in order. On 
 with a leaderboard, moderated fan chat, AI commentary, and "Ask the match", which answers only from the
 stored balls.
 
-**Live link:** not deployed yet
+**Live link:** https://krikbuzz-matchcentre.onrender.com
 
 | Test login | Email | Password |
 |---|---|---|
@@ -67,7 +67,7 @@ docker compose -f docker-compose.yml -f docker-compose.scale.yml up -d --build
 | M5 | Chat, 5 messages per 10 seconds, moderation with 422 | works: word list first, then the AI classifier |
 | M6 | Commentary for every ball, "Ask the match" | works, with templates and rules when no AI answers |
 | M7 | Phone layout, loading, empty and error states, keyboard and screen reader basics | works |
-| G1 | Two instances with Redis | works locally: same balls, takeover, shared rate limits; the live link will run one instance |
+| G1 | Two instances with Redis | works locally: same balls, takeover, shared rate limits; the live link runs one instance |
 | G2 | Innings summary with 3 highlights | works, with a template when no AI answers |
 | Bonus | Voice questions, offline scorecard, push for wickets | not built |
 
@@ -111,10 +111,11 @@ docker compose -f docker-compose.yml -f docker-compose.scale.yml up -d --build
 
 | Where | Slowest fan behind the first | Longest gap between balls | Replay |
 |---|---|---|---|
+| **Live link**, one instance on the free plan | 15 ms | 2003 ms | complete, in order |
 | Local, one instance | 8 ms | 2080 ms | complete, in order |
 | Local, two instances with Redis, 50 fans on each at the same time | 24 ms | 2321 ms | complete, in order |
 
-The second run used two Node processes next to each other. In containers behind nginx, the same test showed 21 ms and a complete
+The local run with two instances used two Node processes next to each other. In containers behind nginx, the same test showed 21 ms and a complete
 replay, but one gap of 3402 ms, which is over the limit. The clock of Docker on that PC runs 8% slow and jumps, also in an empty
 container, so timings from there are not reliable.
 
