@@ -1,5 +1,6 @@
 import { applyBall, newInnings } from '../../../shared/reducer.ts';
 import type { BallMessage, ChatMessage, InningsCard, InningsSummary, LeaderboardEntry, ServerMessage } from '../../../shared/types.ts';
+import type { SavedMatch } from './savedMatch.ts';
 
 const BALLS_KEPT = 150;
 const CHAT_KEPT = 200;
@@ -17,6 +18,7 @@ export interface MatchState {
 }
 
 export type Action =
+  | { type: 'restored'; saved: SavedMatch } // opened offline, with the last known score
   | { type: 'scorecard'; cycle: number; lastSeq: number; innings: InningsCard[]; feedFrom: number }
   | { type: 'summaries'; summaries: InningsSummary[] }
   | { type: 'chat_history'; messages: ChatMessage[] }
@@ -29,6 +31,8 @@ export const initialState: MatchState = {
 
 export function matchReducer(state: MatchState, action: Action): MatchState {
   switch (action.type) {
+    case 'restored':
+      return { ...state, ...action.saved, loaded: true };
     case 'scorecard':
       // The feed starts a few balls before the end of the scorecard, so the server is asked to
       // replay those. `scoredSeq` keeps them from being counted a second time.

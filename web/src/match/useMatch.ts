@@ -2,8 +2,9 @@ import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
 import type { ServerMessage } from '../../../shared/types.ts';
 import { api } from '../api.ts';
 import { initialState, matchReducer } from './matchState.ts';
+import { loadSavedMatch, saveMatch } from './savedMatch.ts';
 
-export type Status = 'connecting' | 'live' | 'catching-up' | 'reconnecting';
+export type Status = 'connecting' | 'live' | 'catching-up' | 'reconnecting' | 'offline';
 
 const FEED_START = 40; // balls shown when the page opens
 const SILENCE_MS = 10_000; // a ball comes every 2 seconds, so this long without one means trouble
@@ -21,6 +22,9 @@ export function useMatch(matchId: string) {
   useEffect(() => {
     latest.current = state;
   }, [state]);
+  useEffect(() => {
+    if (state.loaded) saveMatch(matchId, latest.current);
+  }, [matchId, state.loaded, state.lastSeq]);
 
   useEffect(() => {
     let socket: WebSocket | null = null;
@@ -41,6 +45,9 @@ export function useMatch(matchId: string) {
       } catch (err) {
         if (stopped) return;
         setError((err as Error).message);
+        const saved = latest.current.loaded ? null : loadSavedMatch(matchId);
+        if (saved) dispatch({ type: 'restored', saved });
+        setStatus('offline');
         retryLater(start);
       }
     }
@@ -48,13 +55,14 @@ export function useMatch(matchId: string) {
     function connect() {
       const scheme = location.protocol === 'https:' ? 'wss' : 'ws';
       socket = new WebSocket(`${scheme}://${location.host}/ws?matchId=${encodeURIComponent(matchId)}&since=${lastSeq}`);
-      setStatus((old) => (old === 'reconnecting' ? 'catching-up' : old));
+      socket.onopen = () => setStatus((old) => (old === 'connecting' ? old : 'catching-up'));
       watchForSilence();
       socket.onmessage = (event) => receive(JSON.parse(event.data));
       socket.onclose = () => {
         clearTimeout(silence);
         if (stopped) return;
-        setStatus('reconnecting');
+        // One lost connection is normal on a phone. Only a failed retry means offline.
+        setStatus(failures === 0 ? 'reconnecting' : 'offline');
         retryLater(connect);
       };
     }
@@ -97,6 +105,7 @@ export function useMatch(matchId: string) {
       clearTimeout(timer);
       clearTimeout(silence);
       if (!socket) return;
+      socket.onopen = null;
       socket.onclose = null;
       socket.onmessage = null;
       socket.close();
@@ -119,7 +128,7 @@ export function useMatch(matchId: string) {
 
     function reconnectNow() {
       closeSocket();
-      setStatus('reconnecting');
+      setStatus((old) => (old === 'offline' ? old : 'reconnecting'));
       if (lastSeq > 0) connect();
       else void start();
     }

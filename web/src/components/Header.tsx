@@ -6,6 +6,7 @@ const STATUS_TEXT: Record<Status, string> = {
   live: 'Live',
   'catching-up': 'Catching up',
   reconnecting: 'Reconnecting',
+  offline: 'Offline',
 };
 
 interface Props {

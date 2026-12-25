@@ -70,7 +70,8 @@ docker compose -f docker-compose.yml -f docker-compose.scale.yml up -d --build
 | G1 | Two instances with Redis | works locally: same balls, takeover, shared rate limits; the live link runs one instance |
 | G2 | Innings summary with 3 highlights | works, with a template when no AI answers |
 | Bonus | Voice questions in "Ask the match", with a spoken answer | works in browsers with speech recognition (Chrome, Edge, Safari); hidden in others. The browser may send the audio to its maker to recognise it |
-| Bonus | Offline scorecard, push for wickets | not built |
+| Bonus | Installable app, scorecard works offline | works after the first visit; a banner shows how old the score is |
+| Bonus | Push notifications for wickets | not built |
 
 ## API
 

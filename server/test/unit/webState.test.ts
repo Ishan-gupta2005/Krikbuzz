@@ -43,3 +43,13 @@ test('the next over to predict', () => {
   expect(nextOverOf(lastOf(1))).toEqual({ innings: 2, over: 0 });
   expect(nextOverOf(lastOf(2))).toBeNull();
 });
+
+test('the saved score is shown offline, and a fresh scorecard replaces it', () => {
+  const { balls } = playMatch(2);
+  const cardAfter = (n: number) => ({ cycle: 1, lastSeq: n, innings: buildScorecard(balls.slice(0, n)) });
+  const saved = { ...cardAfter(20), scoredSeq: 20, balls: balls.slice(0, 20), summaries: [] };
+  const offline = matchReducer(initialState, { type: 'restored', saved });
+  expect(offline).toMatchObject({ loaded: true, innings: saved.innings, lastSeq: 20 });
+  const online = matchReducer(offline, { type: 'scorecard', ...cardAfter(60), feedFrom: 20 });
+  expect(online).toMatchObject({ innings: cardAfter(60).innings, scoredSeq: 60, balls: [] });
+});

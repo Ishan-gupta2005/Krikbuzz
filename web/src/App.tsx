@@ -7,6 +7,7 @@ import { Chat } from './components/Chat.tsx';
 import { Header } from './components/Header.tsx';
 import { Leaderboard } from './components/Leaderboard.tsx';
 import { LiveFeed } from './components/LiveFeed.tsx';
+import { OfflineBanner } from './components/OfflineBanner.tsx';
 import { Predict } from './components/Predict.tsx';
 import { Scoreboard } from './components/Scoreboard.tsx';
 import { ErrorState } from './components/States.tsx';
@@ -41,6 +42,7 @@ export function App() {
         onLogin={() => setAskingToLogIn(true)}
         onLogout={() => changeSession(null)}
       />
+      {status === 'offline' && state.loaded && <OfflineBanner lastBallAt={state.balls.at(-1)?.ts} />}
       <Scoreboard state={state} />
       <Announcer balls={state.balls} />
 
