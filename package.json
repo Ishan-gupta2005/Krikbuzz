@@ -17,6 +17,7 @@
     "test": "vitest run",
     "test:unit": "vitest run --project unit",
     "test:contract": "vitest run --project contract",
+    "smoke": "node scripts/smoke.mjs",
     "load": "node scripts/load.mjs"
   },
   "dependencies": {
