@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { api, type Session } from '../api.ts';
+import { canListen, speak, useVoiceQuestion } from '../voice.ts';
 
 const SUGGESTIONS = ['Who is the top scorer?', 'Who is the best bowler?', "What's the run rate?", 'What happened in the last over?'];
 
@@ -14,8 +15,10 @@ export function Ask({ matchId, session }: { matchId: string; session: Session | 
   const [exchanges, setExchanges] = useState<Exchange[]>([]);
   const [text, setText] = useState('');
   const busy = exchanges[0]?.answer === null;
+  // A spoken question gets a spoken answer, a typed one does not.
+  const voice = useVoiceQuestion((question) => void ask(question, true));
 
-  async function ask(question: string) {
+  async function ask(question: string, aloud = false) {
     if (!question.trim() || busy) return;
     const id = Date.now();
     setText('');
@@ -28,6 +31,7 @@ export function Ask({ matchId, session }: { matchId: string; session: Session | 
       result = { answer: (err as Error).message, outcome: 'failed' };
     }
     setExchanges((old) => old.map((e) => (e.id === id ? { ...e, ...result } : e)));
+    if (aloud && result.answer) speak(result.answer);
   }
 
   return (
@@ -44,16 +48,36 @@ export function Ask({ matchId, session }: { matchId: string; session: Session | 
       >
         <input
           aria-label="Your question"
-          placeholder="Ask about this match"
-          value={text}
+          placeholder={voice.listening ? 'Listening…' : 'Ask about this match'}
+          value={voice.listening ? voice.heard : text}
+          readOnly={voice.listening}
           maxLength={300}
           onChange={(event) => setText(event.target.value)}
           className="min-h-11 min-w-0 flex-1 rounded-full border border-line bg-night px-4 text-base placeholder:text-dim"
         />
+        {canListen && (
+          <button
+            type="button"
+            aria-label={voice.listening ? 'Stop listening' : 'Ask by voice'}
+            aria-pressed={voice.listening}
+            disabled={busy}
+            onClick={voice.listening ? voice.stop : voice.start}
+            className={`grid size-11 shrink-0 place-items-center rounded-full disabled:opacity-60 ${
+              voice.listening ? 'animate-pulse bg-wicket text-night' : 'bg-turf-light text-chalk hover:bg-line'
+            }`}
+          >
+            <svg aria-hidden viewBox="0 0 24 24" className="size-6 fill-none stroke-current stroke-2">
+              <path d="M12 3a3 3 0 00-3 3v5a3 3 0 006 0V6a3 3 0 00-3-3M6 11a6 6 0 0012 0M12 17v4" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          </button>
+        )}
         <button disabled={busy} className="min-h-11 rounded-full bg-lamp px-5 font-semibold text-night disabled:opacity-60">
           Ask
         </button>
       </form>
+      <p role="status" className="mt-2 text-sm text-wicket empty:hidden">
+        {voice.problem}
+      </p>
 
       <div className="-mx-4 mt-3 flex gap-2 overflow-x-auto px-4 pb-1">
         {SUGGESTIONS.map((question) => (
