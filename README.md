@@ -67,7 +67,7 @@ docker compose -f docker-compose.yml -f docker-compose.scale.yml up -d --build
 | M5 | Chat, 5 messages per 10 seconds, moderation with 422 | works with the word list; AI classifier written, not yet tried with a real key |
 | M6 | Commentary for every ball, "Ask the match" | works with templates and rules; AI wording written, not yet tried with real keys |
 | M7 | Phone layout, loading, empty and error states, keyboard and screen reader basics | works |
-| G1 | Two instances with Redis | takeover and shared balls checked locally with `two-instances.mjs`; the live link will run one instance |
+| G1 | Two instances with Redis | works locally: same balls, takeover, shared rate limits; the live link will run one instance |
 | G2 | Innings summary with 3 highlights | works with a template; AI wording not yet tried with real keys |
 | Bonus | Voice questions, offline scorecard, push for wickets | not built |
 
@@ -112,9 +112,11 @@ docker compose -f docker-compose.yml -f docker-compose.scale.yml up -d --build
 | Where | Slowest fan behind the first | Longest gap between balls | Replay |
 |---|---|---|---|
 | Local, one instance | 8 ms | 2080 ms | complete, in order |
+| Local, two instances with Redis, 50 fans on each at the same time | 24 ms | 2321 ms | complete, in order |
 
-With two instances behind nginx, the timing has not been measured on an unloaded machine yet. The functions are checked by
-`scripts/two-instances.mjs`: same balls on both, one leader, takeover without a gap.
+The second run used two Node processes next to each other. In containers behind nginx, the same test showed 21 ms and a complete
+replay, but one gap of 3402 ms, which is over the limit. The clock of Docker on that PC runs 8% slow and jumps, also in an empty
+container, so timings from there are not reliable.
 
 ## How AI was used to build this
 
