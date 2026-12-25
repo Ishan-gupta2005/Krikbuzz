@@ -17,11 +17,16 @@ const ANY_WICKET = /\b(out|wicket|gone|dismissed|departs|falls)\b/i;
 const UNPROVABLE =
   /\b(century|half-century|hat-?trick|maiden|milestone|consecutive|successive|again|another|back-to-back|in a row|first|second|third|cover|point|mid-?wicket|mid-?off|mid-?on|long-?on|long-?off|third man|fine leg|square leg|slips?|gully|yorker|bouncer|full toss|googly|crowd|km\/?h|kmph|mph)\b/i;
 
+// The same for the story around a ball (is it the end of an over, a first run, a comeback?) and for
+// how it was played. The data holds only the result: "blocked" and "beaten" look the same in it.
+const INVENTED_STORY =
+  /\b((start|begin|open|finish|end|close|wrap|continu|welcom)\w*|(the|this|that) over|off the mark|(bounc\w+|fights?) back|more|on fire|in form|still|finally|next|last|previous|beat(s|en|ing)?|gaps?|field(er|ers|ing)?|(block|defend|nudg|edg|driv|pull|sweep|swept|flick|glanc|hook)\w*|cuts?)\b/i;
+
 // Decides whether a line of AI commentary is supported by its ball. Anything doubtful is
 // refused, because a plain true line is better than an exciting wrong one.
 export function isTrueToBall(text: string, ball: BallMessage): boolean {
   if (text.trim() === '' || text.length > MAX_LENGTH || text.includes('\n')) return false;
-  if (UNPROVABLE.test(text)) return false;
+  if (UNPROVABLE.test(text) || INVENTED_STORY.test(text)) return false;
 
   const { score } = ball;
   const allowedNumbers = [

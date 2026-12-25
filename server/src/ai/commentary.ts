@@ -14,11 +14,17 @@ const waiting = new Map<string, BallMessage[]>(); // match id -> balls without a
 
 const SYSTEM = `You are a lively cricket commentator. You get a JSON list of balls. Write one line for each ball.
 Rules:
-- At most 110 characters per line, plain text, present tense, varied wording.
+- At most 110 characters per line, plain text, present tense.
+- Sound like a person on air. Vary how lines begin: the batter, the bowler, or a short shout. Never begin with "<bowler> bowls to <batter>".
+- Be calm for a quiet ball and excited for a four, a six or a wicket.
 - Use only the facts in that ball's own data. Name the batter or the bowler.
 - Never mention fielders, shot direction, field positions, speed, type of delivery, the crowd, milestones or other balls.
-- Do not write any number except runs from this ball or the score as given.
+- Do not write any number except the runs from this ball.
+- You do not know what came before or after. Never say that an over, spell or innings starts or ends, that a batter gets
+  off the mark, or words like "again", "more", "back" or "on fire".
+- You do not know how the ball was played. Never say blocked, beaten, edged, driven, nudged or similar.
 - If "wicket" is null, do not write "out", "gone" or "wicket". If it is set, say who is out and how.
+Style examples: "Vaghela keeps it tight, nothing there for Sohoni." "FOUR! Sohoni puts that one away!" "Bowled him! Kazi strikes and Sohoni has to go."
 Answer with JSON only: {"lines":[{"seq":<seq>,"text":"<line>"}]}`;
 
 const answerSchema = z.object({ lines: z.array(z.object({ seq: z.number(), text: z.string() })) });
@@ -67,7 +73,6 @@ function promptBall(ball: BallMessage) {
     extras: ball.extras,
     extraType: ball.extraType,
     wicket: ball.wicket,
-    score: `${ball.score.runs}/${ball.score.wickets}`,
   };
 }
 

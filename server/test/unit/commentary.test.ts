@@ -14,11 +14,16 @@ const caught: BallMessage = {
   ...four, runs: 0, runsBat: 0, isWicket: true, wicket: { kind: 'caught', playerOut: 'Kabir Sohoni' },
 };
 
+const dot: BallMessage = { ...four, runs: 0, runsBat: 0 };
+const single: BallMessage = { ...four, runs: 1, runsBat: 1 };
+
 describe('AI commentary is accepted only when the ball supports it', () => {
   test.each([
     [four, 'Kabir Sohoni smashes Dhruv Meghwal for FOUR!'],
     [four, 'What a shot from Sohoni, 87/3 now.'],
     [caught, 'Meghwal strikes! Sohoni is caught and has to walk.'],
+    [single, 'Sohoni rotates the strike with a single.'],
+    [dot, 'Meghwal keeps it tight, nothing there for Sohoni.'],
   ])('accepts %#', (ball, text) => expect(isTrueToBall(text, ball)).toBe(true));
 
   test.each([
@@ -33,6 +38,16 @@ describe('AI commentary is accepted only when the ball supports it', () => {
     ['another ball', four, 'Another FOUR from Sohoni!'],
     ['the wrong way out', caught, 'Sohoni is clean bowled!'],
     ['no mention of the wicket', caught, 'Meghwal runs in to Sohoni.'],
+    // Real lines from gemini-3.5-flash-lite that an earlier version of the check let through:
+    ['a first run', single, 'Kabir Sohoni gets off the mark with 1.'],
+    ['the end of an over', dot, 'Meghwal finishes the over with a dot.'],
+    ['the start of a spell', dot, 'Dhruv Meghwal starts well, no run to Sohoni.'],
+    ['a sequence of fours', four, 'FOUR MORE! Sohoni is on fire!'],
+    ['a comeback', dot, 'Meghwal bounces back with a dot to Sohoni.'],
+    ['a return', single, 'Meghwal is welcomed back as Sohoni takes 1.'],
+    ['a beaten bat', dot, 'Meghwal beats the bat, no run for Sohoni.'],
+    ['a kind of shot', dot, 'Kabir Sohoni blocks it safely.'],
+    ['another kind of shot', single, 'Sohoni nudges it for 1.'],
     ['two lines', four, 'FOUR!\nGreat.'],
     ['too much text', four, 'FOUR! '.repeat(30)],
     ['nothing', four, ' '],
