@@ -1,0 +1,47 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env: { POSTGRES_USER: krikbuzz, POSTGRES_PASSWORD: krikbuzz, POSTGRES_DB: krikbuzz }
+        ports: ['5432:5432']
+        options: --health-cmd "pg_isready -U krikbuzz" --health-interval 2s --health-retries 20
+      redis:
+        image: redis:8-alpine
+        ports: ['6379:6379']
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+      - run: cp .env.example .env
+      - name: A second instance gets the same balls and takes over
+        run: node scripts/two-instances.mjs
+
+  # The real container setup: two instances behind nginx, with 50 fans.
+  scale:
+    runs-on: ubuntu-latest
+    env: { COMPOSE_FILE: 'docker-compose.yml:docker-compose.scale.yml' }
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - run: docker compose up -d --build --quiet-pull
+      - name: Wait until it answers
+        run: timeout 60 sh -c 'until curl -sf http://localhost:8090/api/health; do sleep 1; done; sleep 5'
+      - run: node scripts/smoke.mjs http://localhost:8090
+      - run: node scripts/load.mjs http://localhost:8090
+      - if: failure()
+        run: docker compose logs --tail 100
