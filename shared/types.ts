@@ -84,11 +84,20 @@ export interface ChatMessage {
   createdAt: string;
 }
 
+export interface InningsSummary {
+  cycle: number;
+  innings: InningsNumber;
+  summary: string;
+  highlights: string[]; // always 3
+  source: 'ai' | 'template';
+}
+
 // Everything the server can send on the WebSocket. Only balls have a `seq` field.
 export type ServerMessage =
   | BallMessage
   | { type: 'synced'; lastSeq: number } // replay is finished, live messages follow
   | { type: 'commentary'; ballSeq: number; text: string; source: 'ai' | 'template' }
+  | { type: 'innings_summary'; summary: InningsSummary }
   | { type: 'chat'; message: ChatMessage }
   | { type: 'chat_deleted'; id: number }
   | { type: 'leaderboard'; top: LeaderboardEntry[] }; // sent when an over has been scored

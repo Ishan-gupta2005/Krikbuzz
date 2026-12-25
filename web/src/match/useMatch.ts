@@ -70,6 +70,7 @@ export function useMatch(matchId: string) {
         failures = 0;
         setStatus('live');
         void fetchMissedLines();
+        void fetchSummaries();
       }
       dispatch(message);
     }
@@ -80,6 +81,11 @@ export function useMatch(matchId: string) {
       if (!oldest) return;
       const result = await api.balls(matchId, oldest.seq - 1).catch(() => null);
       if (result && !stopped) dispatch({ type: 'lines', balls: result.balls });
+    }
+
+    async function fetchSummaries() {
+      const result = await api.summaries(matchId).catch(() => null);
+      if (result && !stopped) dispatch({ type: 'summaries', summaries: result.summaries });
     }
 
     function restart() {

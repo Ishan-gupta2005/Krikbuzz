@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { BallMessage } from '../../../shared/types.ts';
+import type { BallMessage, InningsSummary } from '../../../shared/types.ts';
 import type { MatchState } from '../match/matchState.ts';
 import { ballChip } from '../match/overs.ts';
 import { BallChip } from './BallChip.tsx';
@@ -26,12 +26,12 @@ export function LiveFeed({ state }: { state: MatchState }) {
           </button>
         ))}
       </div>
-      {view === 'scorecard' ? <Scorecard innings={state.innings} /> : <Balls balls={state.balls} />}
+      {view === 'scorecard' ? <Scorecard innings={state.innings} /> : <Balls balls={state.balls} summaries={state.summaries} />}
     </>
   );
 }
 
-function Balls({ balls }: { balls: BallMessage[] }) {
+function Balls({ balls, summaries }: { balls: BallMessage[]; summaries: InningsSummary[] }) {
   if (balls.length === 0) {
     return <EmptyState title="Players are walking out">The first ball will appear here in a moment.</EmptyState>;
   }
@@ -41,8 +41,12 @@ function Balls({ balls }: { balls: BallMessage[] }) {
       {newestFirst.map((ball, index) => {
         const next = newestFirst[index - 1]; // the ball bowled after this one
         const overEnded = next !== undefined && (next.over !== ball.over || next.innings !== ball.innings);
+        // The card belongs above the last ball of its innings.
+        const inningsEnded = !next || next.innings !== ball.innings || next.cycle !== ball.cycle;
+        const summary = inningsEnded && summaries.find((s) => s.cycle === ball.cycle && s.innings === ball.innings);
         return (
           <li key={ball.seq}>
+            {summary && <SummaryCard summary={summary} team={ball.battingTeam} />}
             {overEnded && <OverSummary balls={balls} last={ball} />}
             <Ball ball={ball} />
           </li>
@@ -67,6 +71,21 @@ function Ball({ ball }: { ball: BallMessage }) {
         </p>
       </div>
     </div>
+  );
+}
+
+function SummaryCard({ summary, team }: { summary: InningsSummary; team: string }) {
+  return (
+    <section className="my-3 rounded-xl border-2 border-lamp p-4">
+      <h3 className="font-board text-2xl leading-tight font-bold text-lamp">End of innings: {team}</h3>
+      <p className="mt-1">{summary.summary}</p>
+      <ul className="mt-2 list-disc space-y-1 pl-5 text-sm marker:text-lamp">
+        {summary.highlights.map((highlight) => (
+          <li key={highlight}>{highlight}</li>
+        ))}
+      </ul>
+      {summary.source === 'ai' && <p className="mt-2 text-xs text-lamp">AI summary</p>}
+    </section>
   );
 }
 

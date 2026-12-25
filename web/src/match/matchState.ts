@@ -1,5 +1,5 @@
 import { applyBall, newInnings } from '../../../shared/reducer.ts';
-import type { BallMessage, ChatMessage, InningsCard, LeaderboardEntry, ServerMessage } from '../../../shared/types.ts';
+import type { BallMessage, ChatMessage, InningsCard, InningsSummary, LeaderboardEntry, ServerMessage } from '../../../shared/types.ts';
 
 const BALLS_KEPT = 150;
 const CHAT_KEPT = 200;
@@ -11,18 +11,20 @@ export interface MatchState {
   scoredSeq: number; // the newest ball counted in `innings`
   innings: InningsCard[];
   balls: BallMessage[]; // for the feed, oldest first
+  summaries: InningsSummary[];
   chat: ChatMessage[] | null; // null until the history is loaded
   leaderboard: LeaderboardEntry[] | null;
 }
 
 export type Action =
   | { type: 'scorecard'; cycle: number; lastSeq: number; innings: InningsCard[]; feedFrom: number }
+  | { type: 'summaries'; summaries: InningsSummary[] }
   | { type: 'chat_history'; messages: ChatMessage[] }
   | { type: 'lines'; balls: BallMessage[] } // commentary that was missed while offline
   | ServerMessage;
 
 export const initialState: MatchState = {
-  loaded: false, cycle: 0, lastSeq: 0, scoredSeq: 0, innings: [], balls: [], chat: null, leaderboard: null,
+  loaded: false, cycle: 0, lastSeq: 0, scoredSeq: 0, innings: [], balls: [], summaries: [], chat: null, leaderboard: null,
 };
 
 export function matchReducer(state: MatchState, action: Action): MatchState {
@@ -57,6 +59,10 @@ export function matchReducer(state: MatchState, action: Action): MatchState {
           state.balls,
         ),
       };
+    case 'summaries':
+      return { ...state, summaries: action.summaries };
+    case 'innings_summary':
+      return { ...state, summaries: [...state.summaries, action.summary] };
     case 'leaderboard':
       return { ...state, leaderboard: action.top };
     case 'chat_history':

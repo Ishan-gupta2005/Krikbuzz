@@ -1,5 +1,5 @@
 import type {
-  Bucket, ChatMessage, InningsCard, InningsNumber, LeaderboardEntry, Prediction, User, BallMessage,
+  Bucket, ChatMessage, InningsCard, InningsNumber, InningsSummary, LeaderboardEntry, Prediction, User, BallMessage,
 } from '../../shared/types.ts';
 
 export interface Session {
@@ -72,6 +72,8 @@ export const api = {
   scorecard: (id: string) =>
     request<{ cycle: number; lastSeq: number; innings: InningsCard[] }>('GET', `${match(id)}/scorecard`),
   balls: (id: string, since: number) => request<{ balls: BallMessage[] }>('GET', `${match(id)}/balls?since=${since}`),
+
+  summaries: (id: string) => request<{ summaries: InningsSummary[] }>('GET', `${match(id)}/summaries`),
 
   predict: (id: string, body: { innings: InningsNumber; over: number; bucket: Bucket }, token: string) =>
     request<{ prediction: Prediction }>('POST', `${match(id)}/predictions`, body, token),

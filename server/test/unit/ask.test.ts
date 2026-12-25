@@ -3,6 +3,7 @@ import { isGrounded } from '../../src/ai/answerCheck.ts';
 import { answerByRule } from '../../src/ai/answerRules.ts';
 import { buildFacts } from '../../src/ai/facts.ts';
 import { extractJson } from '../../src/ai/llm.ts';
+import { templateSummary } from '../../src/ai/summary.ts';
 import { MALABAR, THAR } from '../../src/cricket/teams.ts';
 import { playMatch } from './seededMatch.ts';
 
@@ -78,4 +79,18 @@ describe('AI answers are checked against the facts', () => {
 test('JSON is found inside a code fence', () => {
   expect(extractJson('Sure!\n```json\n{"a": 1}\n```')).toEqual({ a: 1 });
   expect(() => extractJson('no json here')).toThrow();
+});
+
+test('the template summary of 20 matches is complete and passes the same check', () => {
+  for (let seed = 0; seed < 20; seed++) {
+    const full = buildFacts(playMatch(seed).balls, teams);
+    for (const innings of full.innings) {
+      const { summary, highlights } = templateSummary(innings, full);
+      expect(highlights).toHaveLength(3);
+      for (const line of [summary, ...highlights]) {
+        expect(line).not.toMatch(/undefined|null/);
+        expect([line, isGrounded(line, full, null)]).toEqual([line, true]);
+      }
+    }
+  }
 });

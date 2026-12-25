@@ -89,6 +89,19 @@ describe('commentary', () => {
   });
 });
 
+test('each innings ends with a stored summary, and an untrue AI summary is replaced', async () => {
+  const live = await createTestMatch();
+  vi.mocked(complete).mockResolvedValue({ summary: 'A total of 999 runs.', highlights: ['a', 'b', 'c'] });
+  await request(app).get(`/api/matches/${live.id}`); // somebody is following the match
+  while (live.innings.length < 2) await playBalls(live, 1);
+  const summaries = async () => (await request(app).get(`/api/matches/${live.id}/summaries`)).body.summaries;
+  await expect.poll(summaries).toHaveLength(1);
+  const [summary] = await summaries();
+  expect(summary).toMatchObject({ cycle: 1, innings: 1, source: 'template' });
+  expect(summary.highlights).toHaveLength(3);
+  expect(summary.summary).toContain(`${live.innings[0]!.runs}/${live.innings[0]!.wickets}`);
+});
+
 test('a message that only the AI recognises as abuse is 422', async () => {
   const { id } = await createTestMatch();
   const fan = await createTestUser();

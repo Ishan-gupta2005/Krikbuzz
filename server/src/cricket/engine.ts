@@ -1,9 +1,11 @@
 import type { BallMessage, InningsCard } from '../../../shared/types.ts';
 import { fillMissingCommentary, queueAiCommentary, wantsAiCommentary } from '../ai/commentary.ts';
+import { summariseInnings } from '../ai/summary.ts';
 import { templateCommentary } from '../ai/templates.ts';
 import { deleteOldBalls, getCycleBalls, getLastBall, insertBall } from '../db/balls.ts';
 import { deleteOldChat } from '../db/chat.ts';
 import { getMatch, setCycle, setStatus } from '../db/matches.ts';
+import { deleteOldSummaries } from '../db/summaries.ts';
 import { scoreFinishedOvers } from '../predictions/service.ts';
 import { publish } from '../realtime/bus.ts';
 import { applyBall, buildScorecard, isInningsOver, isOverComplete, newInnings, toScore } from '../../../shared/reducer.ts';
@@ -77,6 +79,11 @@ export async function playBall(live: LiveMatch): Promise<BallMessage> {
   publish(live.id, message);
   if (message.commentary === null) queueAiCommentary(message);
   if (isOverComplete(updatedCard, delivery) || isInningsOver(updatedCard)) scoreInBackground(live);
+  if (isInningsOver(updatedCard)) {
+    summariseInnings(live.id, live.cycle, card.innings).catch((err) =>
+      console.error(`Summary failed for match ${live.id}:`, err),
+    );
+  }
   return message;
 }
 
@@ -109,6 +116,7 @@ async function startNextCycle(live: LiveMatch): Promise<void> {
   const cycle = live.cycle + 1;
   await setCycle(live.id, cycle);
   await deleteOldBalls(live.id, cycle);
+  await deleteOldSummaries(live.id, cycle);
   await deleteOldChat(live.id, CHAT_MESSAGES_KEPT);
   live.cycle = cycle;
   live.innings = [];
