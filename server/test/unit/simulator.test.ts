@@ -1,36 +1,6 @@
 import { expect, test } from 'vitest';
-import type { Delivery, InningsCard } from '../../../shared/types.ts';
-import { applyBall, buildScorecard, isInningsOver, newInnings } from '../../src/cricket/reducer.ts';
-import { nextBall, type Rng } from '../../src/cricket/simulator.ts';
-import { MALABAR, THAR, type Team } from '../../src/cricket/teams.ts';
-
-// Small seeded random generator (mulberry32): the same seed always gives the same match.
-function seededRng(seed: number): Rng {
-  return () => {
-    seed = (seed + 0x6d2b79f5) | 0;
-    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
-
-function playInnings(start: InningsCard, batting: Team, bowling: Team, rng: Rng, log: Delivery[]) {
-  let card = start;
-  while (!isInningsOver(card)) {
-    const ball = nextBall(card, batting, bowling, rng);
-    log.push(ball);
-    card = applyBall(card, ball);
-  }
-  return card;
-}
-
-function playMatch(seed: number) {
-  const rng = seededRng(seed);
-  const balls: Delivery[] = [];
-  const first = playInnings(newInnings(1, MALABAR.name, null), MALABAR, THAR, rng, balls);
-  const second = playInnings(newInnings(2, THAR.name, first.runs + 1), THAR, MALABAR, rng, balls);
-  return { balls, cards: [first, second] };
-}
+import { buildScorecard } from '../../src/cricket/reducer.ts';
+import { playMatch } from './seededMatch.ts';
 
 const matches = Array.from({ length: 50 }, (_, seed) => playMatch(seed));
 

@@ -1,5 +1,6 @@
 import express from 'express';
 import { errorHandler, notFound } from './middleware/error.ts';
+import { askRouter } from './routes/ask.ts';
 import { authRouter } from './routes/auth.ts';
 import { chatRouter } from './routes/chat.ts';
 import { healthRouter } from './routes/health.ts';
@@ -15,7 +16,7 @@ export function createApp() {
   app.set('trust proxy', 1);
   app.use(express.json({ limit: '10kb' }));
 
-  app.use('/api', healthRouter, authRouter, matchesRouter, predictionsRouter, chatRouter, simulateRouter);
+  app.use('/api', healthRouter, authRouter, matchesRouter, predictionsRouter, chatRouter, askRouter, simulateRouter);
   app.use('/api', notFound);
   app.use(errorHandler);
   return app;

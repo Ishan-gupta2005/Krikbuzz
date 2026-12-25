@@ -7,6 +7,9 @@ const envSchema = z.object({
   DATABASE_SSL: z.enum(['true', 'false']).default('false'),
   // Signs the login tokens. Anyone who knows it can log in as anyone.
   JWT_SECRET: z.string().min(16),
+  // Optional. Without a key, that provider is skipped.
+  GEMINI_API_KEY: z.string().optional(),
+  GROQ_API_KEY: z.string().optional(),
   PORT: z.coerce.number().int().default(3000),
   SIM_INTERVAL_MS: z.coerce.number().int().min(500).max(3000).default(2000),
 });
@@ -23,6 +26,8 @@ export const config = {
   databaseUrl: env.DATABASE_URL,
   databaseSsl: env.DATABASE_SSL === 'true',
   jwtSecret: env.JWT_SECRET,
+  geminiKey: env.GEMINI_API_KEY,
+  groqKey: env.GROQ_API_KEY,
   port: env.PORT,
   simIntervalMs: env.SIM_INTERVAL_MS,
 };
