@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { newInnings } from '../../src/cricket/reducer.ts';
+import { newInnings } from '../../../shared/reducer.ts';
 import { bucketOf, pointsFor } from '../../src/predictions/scoring.ts';
 import { isOverFinished } from '../../src/predictions/service.ts';
 

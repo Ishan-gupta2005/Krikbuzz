@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { z } from 'zod';
-import { buildScorecard } from '../../cricket/reducer.ts';
+import { buildScorecard } from '../../../../shared/reducer.ts';
 import { getBallsSince, getCycleBalls } from '../../db/balls.ts';
 import { listMatches, withLastBall } from '../../db/matches.ts';
 import { HttpError } from '../middleware/error.ts';

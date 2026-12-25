@@ -2,7 +2,7 @@ import request from 'supertest';
 import { describe, expect, test } from 'vitest';
 import type { InningsCard } from '../../../shared/types.ts';
 import { isMatchOver, loadLiveMatch, playBall } from '../../src/cricket/engine.ts';
-import { applyBall, newInnings, toScore } from '../../src/cricket/reducer.ts';
+import { applyBall, newInnings, toScore } from '../../../shared/reducer.ts';
 import { getCycleBalls } from '../../src/db/balls.ts';
 import { createApp } from '../../src/http/app.ts';
 import { createTestMatch, playBalls } from './helpers.ts';

@@ -1,5 +1,5 @@
 import type { BallMessage } from '../../../shared/types.ts';
-import { toScore } from '../cricket/reducer.ts';
+import { toScore } from '../../../shared/reducer.ts';
 import { pool } from './pool.ts';
 
 interface BallRow {

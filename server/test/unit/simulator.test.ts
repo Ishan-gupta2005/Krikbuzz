@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { buildScorecard } from '../../src/cricket/reducer.ts';
+import { buildScorecard } from '../../../shared/reducer.ts';
 import { playMatch } from './seededMatch.ts';
 
 const matches = Array.from({ length: 50 }, (_, seed) => playMatch(seed));

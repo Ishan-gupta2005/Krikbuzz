@@ -1,5 +1,5 @@
 import type { BallMessage, InningsCard } from '../../../shared/types.ts';
-import { applyBall, isInningsOver, newInnings, toScore } from '../../src/cricket/reducer.ts';
+import { applyBall, isInningsOver, newInnings, toScore } from '../../../shared/reducer.ts';
 import { nextBall, type Rng } from '../../src/cricket/simulator.ts';
 import { MALABAR, THAR } from '../../src/cricket/teams.ts';
 

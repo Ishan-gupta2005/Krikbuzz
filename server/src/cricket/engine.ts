@@ -6,7 +6,7 @@ import { deleteOldChat } from '../db/chat.ts';
 import { getMatch, setCycle, setStatus } from '../db/matches.ts';
 import { scoreFinishedOvers } from '../predictions/service.ts';
 import { publish } from '../realtime/hub.ts';
-import { applyBall, buildScorecard, isInningsOver, isOverComplete, newInnings, toScore } from './reducer.ts';
+import { applyBall, buildScorecard, isInningsOver, isOverComplete, newInnings, toScore } from '../../../shared/reducer.ts';
 import { nextBall } from './simulator.ts';
 import { MALABAR, THAR } from './teams.ts';
 

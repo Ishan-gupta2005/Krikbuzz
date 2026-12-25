@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import type { Delivery } from '../../../shared/types.ts';
-import { applyBall, buildScorecard, formatOvers, isInningsOver, newInnings, toScore } from '../../src/cricket/reducer.ts';
+import { applyBall, buildScorecard, formatOvers, isInningsOver, newInnings, toScore } from '../../../shared/reducer.ts';
 
 const dot: Delivery = {
   innings: 1, over: 0, ball: 1, battingTeam: 'A', batter: 'Ann', nonStriker: 'Bea', bowler: 'Cid',

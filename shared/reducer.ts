@@ -1,4 +1,4 @@
-import type { BatterLine, BowlerLine, Delivery, InningsCard, InningsNumber, Score } from '../../../shared/types.ts';
+import type { BatterLine, BowlerLine, Delivery, InningsCard, InningsNumber, Score } from './types.ts';
 
 export const BALLS_PER_INNINGS = 120;
 export const MAX_WICKETS = 10;

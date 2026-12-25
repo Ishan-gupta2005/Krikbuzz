@@ -1,5 +1,5 @@
 import type { InningsCard, LeaderboardEntry } from '../../../shared/types.ts';
-import { isInningsOver } from '../cricket/reducer.ts';
+import { isInningsOver } from '../../../shared/reducer.ts';
 import { oversWithUnscoredPredictions, savePoints, topOfLeaderboard } from '../db/predictions.ts';
 import { publish } from '../realtime/hub.ts';
 import { BUCKETS, pointsFor } from './scoring.ts';

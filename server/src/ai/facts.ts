@@ -1,5 +1,5 @@
 import type { BallMessage, BatterLine, BowlerLine, InningsCard } from '../../../shared/types.ts';
-import { BALLS_PER_INNINGS, buildScorecard, isInningsOver, MAX_WICKETS, toScore } from '../cricket/reducer.ts';
+import { BALLS_PER_INNINGS, buildScorecard, isInningsOver, MAX_WICKETS, toScore } from '../../../shared/reducer.ts';
 
 export interface PlayerRuns {
   name: string;
