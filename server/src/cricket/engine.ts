@@ -142,7 +142,7 @@ export function startLoop(matchId: string, intervalMs: number): void {
   let live: LiveMatch | null = null;
 
   async function tick() {
-    const startedAt = Date.now();
+    const startedAt = performance.now(); // unlike Date.now(), not affected when the server's clock is corrected
     try {
       if (!live) {
         live = await loadLiveMatch(matchId);
@@ -161,7 +161,7 @@ export function startLoop(matchId: string, intervalMs: number): void {
     }
     // Schedule only after this ball is done, so two ticks never overlap. The time already
     // spent is taken off, which keeps the pace steady.
-    if (!loop.stopped) loop.timer = setTimeout(tick, Math.max(0, intervalMs - (Date.now() - startedAt)));
+    if (!loop.stopped) loop.timer = setTimeout(tick, Math.max(0, intervalMs - (performance.now() - startedAt)));
   }
   void tick();
 }
