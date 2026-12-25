@@ -1,7 +1,7 @@
 # Render blueprint: connect the repo, paste the values marked `sync: false`, deploy.
 services:
   - type: web
-    name: krikbuzz-live
+    name: krikbuzz-matchcentre
     runtime: docker
     plan: free
     region: singapore
@@ -17,6 +17,8 @@ services:
       - key: REDIS_URL
         sync: false
       - key: GROQ_API_KEY
+        sync: false
+      - key: MISTRAL_API_KEY
         sync: false
       - key: GEMINI_API_KEY
         sync: false
