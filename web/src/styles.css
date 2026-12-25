@@ -1,0 +1,55 @@
+@import 'tailwindcss';
+@import '@fontsource/barlow-condensed/600.css';
+@import '@fontsource/barlow-condensed/700.css';
+
+/* A ground at night: dark turf, chalk lines, and one floodlight yellow. Blue and red appear
+   only on the ball itself, for a four and a wicket. */
+@theme {
+  --color-night: #0a120e;
+  --color-turf: #121f18;
+  --color-turf-light: #1b2d23;
+  --color-line: #2f4a3b;
+  --color-chalk: #f2f6ee;
+  --color-dim: #a9bbaf;
+  --color-lamp: #ffcf3f;
+  --color-four: #6fd0ff;
+  --color-wicket: #ff7a6b;
+  --font-board: 'Barlow Condensed', 'Arial Narrow', sans-serif;
+  --animate-pop: pop 0.45s ease-out;
+  --animate-rise: rise 0.3s ease-out;
+
+  @keyframes pop {
+    0% { transform: scale(1); }
+    35% { transform: scale(1.08); color: var(--color-lamp); }
+  }
+  @keyframes rise {
+    from { opacity: 0; transform: translateY(-8px); }
+  }
+}
+
+body {
+  background: var(--color-night);
+  color: var(--color-chalk);
+  -webkit-tap-highlight-color: transparent;
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-lamp);
+  outline-offset: 2px;
+}
+
+button {
+  cursor: pointer;
+}
+button:disabled {
+  cursor: not-allowed;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
