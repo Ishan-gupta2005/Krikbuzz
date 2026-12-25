@@ -2,7 +2,7 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { createUser, findUserByEmail } from '../../db/users.ts';
 import { hashPassword, verifyPassword } from '../../password.ts';
-import { createRateLimiter } from '../../rateLimiter.ts';
+import { createSharedLimiter } from '../../realtime/sharedLimiter.ts';
 import { createToken, requireAuth, userOf } from '../middleware/auth.ts';
 import { HttpError } from '../middleware/error.ts';
 import { enforceLimit } from '../middleware/rateLimit.ts';
@@ -14,7 +14,7 @@ export const authRouter = Router();
 // attacker cannot tell which emails have an account.
 const DUMMY_HASH = await hashPassword('no such user');
 
-const loginLimiter = createRateLimiter(30, 60_000);
+const loginLimiter = createSharedLimiter('login', 30, 60_000);
 
 const email = z.string().trim().toLowerCase().pipe(z.email().max(200));
 const password = z.string().min(6).max(200);
@@ -34,7 +34,7 @@ authRouter.post('/auth/signup', async (req, res) => {
 authRouter.post('/auth/login', async (req, res) => {
   const body = parseBody(loginSchema, req.body);
   // Counted per address and email together, so nobody can lock another fan out of their account.
-  enforceLimit(loginLimiter, `${req.ip} ${body.email}`, res, 'Too many log-in attempts.');
+  await enforceLimit(loginLimiter, `${req.ip} ${body.email}`, res, 'Too many log-in attempts.');
   const found = await findUserByEmail(body.email);
   const matches = await verifyPassword(body.password, found?.passwordHash ?? DUMMY_HASH);
   if (!found || !matches) throw new HttpError(401, 'BAD_CREDENTIALS', 'Wrong email or password');

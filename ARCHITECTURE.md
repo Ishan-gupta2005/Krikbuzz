@@ -135,7 +135,7 @@ and all but the newest 500 chat messages are deleted.
 | Raw SQL, no ORM | every query is visible | mapping columns by hand |
 | Token in `localStorage` | simple, works with a bearer header | readable by injected scripts; a strict CSP and React's escaping limit that |
 | Role read from the database per request | a role change works at once | one more query |
-| Rate limits in memory | simple, fast | counted per instance: with two, a fan could send twice as much |
+| Rate limits counted in Redis, in memory without it | the same limit on every instance | while Redis is down, two instances count separately |
 | Database certificate not verified | works with hosted poolers | encrypted, but the server is not authenticated |
 | Free hosting | costs nothing | one small instance; about a minute to start if it ever sleeps |
 

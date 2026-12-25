@@ -38,9 +38,7 @@ jobs:
       - uses: actions/setup-node@v5
         with: { node-version: 24, cache: npm }
       - run: npm ci
-      - run: docker compose up -d --build --quiet-pull
-      - name: Wait until it answers
-        run: timeout 60 sh -c 'until curl -sf http://localhost:8090/api/health; do sleep 1; done; sleep 5'
+      - run: docker compose up -d --build --quiet-pull --wait
       - run: node scripts/smoke.mjs http://localhost:8090
       - run: node scripts/load.mjs http://localhost:8090
       - if: failure()
