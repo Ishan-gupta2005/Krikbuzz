@@ -35,6 +35,14 @@ export const requireAuth: RequestHandler = async (req, res, next) => {
   next();
 };
 
+export type MaybeUser = User | null;
+
+// For routes that guests may use too. A bad token counts as no token.
+export const optionalAuth: RequestHandler = async (req, res, next) => {
+  res.locals.user = (await userFromRequest(req)) satisfies MaybeUser;
+  next();
+};
+
 // Must come after requireAuth.
 export const requireAdmin: RequestHandler = (_req, res, next) => {
   if (userOf(res).role !== 'admin') throw new HttpError(403, 'FORBIDDEN', 'Only an admin can do this');

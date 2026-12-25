@@ -55,10 +55,31 @@ export interface BallMessage extends Delivery {
   ts: string;
 }
 
+export type Bucket = '0-5' | '6-10' | '11+';
+
+export interface Prediction {
+  id: string;
+  cycle: number;
+  innings: InningsNumber;
+  over: number;
+  bucket: Bucket;
+  actualRuns: number | null;
+  points: number | null; // null until the over is finished
+  createdAt: string;
+}
+
+export interface LeaderboardEntry {
+  rank: number;
+  userId: string;
+  name: string;
+  points: number;
+}
+
 // Everything the server can send on the WebSocket. Only balls have a `seq` field.
 export type ServerMessage =
   | BallMessage
-  | { type: 'synced'; lastSeq: number }; // replay is finished, live messages follow
+  | { type: 'synced'; lastSeq: number } // replay is finished, live messages follow
+  | { type: 'leaderboard'; top: LeaderboardEntry[] }; // sent when an over has been scored
 
 export interface MatchSummary {
   id: string;

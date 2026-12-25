@@ -1,8 +1,9 @@
 import type { BallMessage, InningsCard } from '../../../shared/types.ts';
 import { deleteOldBalls, getCycleBalls, getLastBall, insertBall } from '../db/balls.ts';
 import { getMatch, setCycle, setStatus } from '../db/matches.ts';
+import { scoreFinishedOvers } from '../predictions/service.ts';
 import { publish } from '../realtime/hub.ts';
-import { applyBall, buildScorecard, isInningsOver, newInnings, toScore } from './reducer.ts';
+import { applyBall, buildScorecard, isInningsOver, isOverComplete, newInnings, toScore } from './reducer.ts';
 import { nextBall } from './simulator.ts';
 import { MALABAR, THAR } from './teams.ts';
 
@@ -65,7 +66,15 @@ export async function playBall(live: LiveMatch): Promise<BallMessage> {
   live.lastSeq = message.seq;
   live.innings[card.innings - 1] = updatedCard;
   publish(live.id, message);
+  if (isOverComplete(updatedCard, delivery) || isInningsOver(updatedCard)) scoreInBackground(live);
   return message;
+}
+
+// Not awaited by the ball loop: slow or failing work here must never delay the next ball.
+function scoreInBackground(live: LiveMatch): void {
+  scoreFinishedOvers(live.id, live.cycle, [...live.innings]).catch((err) =>
+    console.error(`Scoring failed for match ${live.id}:`, err),
+  );
 }
 
 function currentInnings(live: LiveMatch): InningsCard {
@@ -111,7 +120,10 @@ export function startLoop(matchId: string, intervalMs: number): void {
   async function tick() {
     const startedAt = Date.now();
     try {
-      live ??= await loadLiveMatch(matchId);
+      if (!live) {
+        live = await loadLiveMatch(matchId);
+        scoreInBackground(live); // in case the server stopped before scoring an over
+      }
       if (isMatchOver(live) && !repeat) {
         stopLoop(matchId);
         await setStatus(matchId, 'finished');
