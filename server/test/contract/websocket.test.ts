@@ -1,5 +1,6 @@
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
+import request from 'supertest';
 import { afterAll, beforeAll, expect, test } from 'vitest';
 import { WebSocket, type WebSocketServer } from 'ws';
 import type { ServerMessage } from '../../../shared/types.ts';
@@ -7,7 +8,7 @@ import { playBall } from '../../src/cricket/engine.ts';
 import { insertBall } from '../../src/db/balls.ts';
 import { createApp } from '../../src/http/app.ts';
 import { attachWebSocket } from '../../src/realtime/socket.ts';
-import { createTestMatch, playBalls } from './helpers.ts';
+import { createTestMatch, createTestUser, playBalls } from './helpers.ts';
 
 let server: Server;
 let wss: WebSocketServer;
@@ -92,6 +93,18 @@ test('a fan who missed nothing is told their own seq, even when the server just 
   const fan = connect(`matchId=${live.id}&since=12`);
   await fan.until(isSynced);
   expect(fan.messages).toEqual([{ type: 'synced', lastSeq: 12 }]);
+});
+
+test('a chat message reaches the other fans, a blocked one does not', async () => {
+  const live = await createTestMatch();
+  const watcher = connect(`matchId=${live.id}`);
+  await watcher.until(isSynced);
+  const fan = await createTestUser('Asha');
+  const send = (text: string) => request(server).post(`/api/matches/${live.id}/chat`).set(fan.auth).send({ text });
+  await send('fuck off');
+  const { message } = (await send('What a catch')).body;
+  await watcher.until((all) => all.some((m) => m.type === 'chat'));
+  expect(watcher.messages.slice(1)).toEqual([{ type: 'chat', message }]);
 });
 
 test('an unknown match closes with 1008', async () => {

@@ -1,5 +1,6 @@
 import type { BallMessage, InningsCard } from '../../../shared/types.ts';
 import { deleteOldBalls, getCycleBalls, getLastBall, insertBall } from '../db/balls.ts';
+import { deleteOldChat } from '../db/chat.ts';
 import { getMatch, setCycle, setStatus } from '../db/matches.ts';
 import { scoreFinishedOvers } from '../predictions/service.ts';
 import { publish } from '../realtime/hub.ts';
@@ -8,6 +9,7 @@ import { nextBall } from './simulator.ts';
 import { MALABAR, THAR } from './teams.ts';
 
 export const DEMO_ID = 'demo';
+const CHAT_MESSAGES_KEPT = 500;
 
 export interface LiveMatch {
   id: string;
@@ -90,6 +92,7 @@ async function startNextCycle(live: LiveMatch): Promise<void> {
   const cycle = live.cycle + 1;
   await setCycle(live.id, cycle);
   await deleteOldBalls(live.id, cycle);
+  await deleteOldChat(live.id, CHAT_MESSAGES_KEPT);
   live.cycle = cycle;
   live.innings = [];
 }

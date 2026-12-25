@@ -75,10 +75,20 @@ export interface LeaderboardEntry {
   points: number;
 }
 
+export interface ChatMessage {
+  id: number;
+  userId: string;
+  userName: string;
+  text: string;
+  createdAt: string;
+}
+
 // Everything the server can send on the WebSocket. Only balls have a `seq` field.
 export type ServerMessage =
   | BallMessage
   | { type: 'synced'; lastSeq: number } // replay is finished, live messages follow
+  | { type: 'chat'; message: ChatMessage }
+  | { type: 'chat_deleted'; id: number }
   | { type: 'leaderboard'; top: LeaderboardEntry[] }; // sent when an over has been scored
 
 export interface MatchSummary {
