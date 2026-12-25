@@ -5,6 +5,10 @@ export const pool = new pg.Pool({
   connectionString: config.databaseUrl,
   // The hosted free tier allows few connections, so the pool stays small.
   max: 5,
+  // Keep connections open. By default they close after 10 idle seconds, and a ball that needs a new
+  // one is then half a second late, because the database is far away.
+  idleTimeoutMillis: 0,
+  keepAlive: true,
   // A query that hangs must fail, otherwise it would freeze the ball loop.
   connectionTimeoutMillis: 5_000,
   query_timeout: 5_000,
