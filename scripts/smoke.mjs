@@ -60,8 +60,9 @@ check(guestSim.status === 401 && fanSim.status === 403 && adminSim.status === 20
 // Live feed and replay
 const live = await collectBalls('', 3);
 check(live.every((b, i) => i === 0 || b.seq === live[i - 1].seq + 1), 'live balls have increasing seq numbers', live.map((b) => b.seq));
-const since = live.at(-1).seq - 15;
-const replayed = await collectBalls(`&since=${since}`, 17);
+// The match may be brand new, with fewer than 15 balls so far.
+const since = Math.max(0, live.at(-1).seq - 15);
+const replayed = await collectBalls(`&since=${since}`, live.at(-1).seq - since + 2);
 check(replayed.every((b, i) => b.seq === since + 1 + i), 'a returning fan gets the missed balls in order, then live ones');
 const stored = await call('GET', `${demo}/balls?since=${since}`);
 check(stored.body.balls[0].seq === since + 1, 'GET /balls?since starts right after since', stored.body.balls[0]?.seq);
