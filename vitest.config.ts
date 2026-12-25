@@ -1,7 +1,7 @@
 import { defineConfig } from 'vitest/config';
 import { TEST_DATABASE_URL } from './server/test/testDatabase.ts';
 
-const env = { DATABASE_URL: TEST_DATABASE_URL };
+const env = { DATABASE_URL: TEST_DATABASE_URL, JWT_SECRET: 'a-secret-used-only-in-tests' };
 
 export default defineConfig({
   test: {

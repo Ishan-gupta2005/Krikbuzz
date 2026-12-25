@@ -6,6 +6,8 @@ import { applyBall, buildScorecard, isInningsOver, newInnings, toScore } from '.
 import { nextBall } from './simulator.ts';
 import { MALABAR, THAR } from './teams.ts';
 
+export const DEMO_ID = 'demo';
+
 export interface LiveMatch {
   id: string;
   cycle: number;
@@ -91,13 +93,17 @@ interface Loop {
 }
 const loops = new Map<string, Loop>();
 
-export interface LoopOptions {
-  intervalMs: number;
-  repeat: boolean; // the demo match repeats forever, a simulated match is played once
+export function isRunning(matchId: string): boolean {
+  return loops.has(matchId);
 }
 
-export function startLoop(matchId: string, { intervalMs, repeat }: LoopOptions): void {
+export function runningMatches(): string[] {
+  return [...loops.keys()];
+}
+
+export function startLoop(matchId: string, intervalMs: number): void {
   stopLoop(matchId);
+  const repeat = matchId === DEMO_ID; // the demo match repeats forever, any other is played once
   const loop: Loop = { timer: null, stopped: false };
   loops.set(matchId, loop);
   let live: LiveMatch | null = null;

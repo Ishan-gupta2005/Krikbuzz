@@ -5,6 +5,8 @@ import { z } from 'zod';
 const envSchema = z.object({
   DATABASE_URL: z.string().min(1),
   DATABASE_SSL: z.enum(['true', 'false']).default('false'),
+  // Signs the login tokens. Anyone who knows it can log in as anyone.
+  JWT_SECRET: z.string().min(16),
   PORT: z.coerce.number().int().default(3000),
   SIM_INTERVAL_MS: z.coerce.number().int().min(500).max(3000).default(2000),
 });
@@ -20,6 +22,7 @@ const env = parsed.data;
 export const config = {
   databaseUrl: env.DATABASE_URL,
   databaseSsl: env.DATABASE_SSL === 'true',
+  jwtSecret: env.JWT_SECRET,
   port: env.PORT,
   simIntervalMs: env.SIM_INTERVAL_MS,
 };

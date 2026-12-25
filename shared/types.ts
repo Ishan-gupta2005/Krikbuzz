@@ -35,6 +35,13 @@ export interface Score {
   requiredRunRate: number | null;
 }
 
+export interface User {
+  id: string;
+  email: string;
+  name: string;
+  role: 'fan' | 'admin';
+}
+
 // One ball as sent on the WebSocket and returned by GET /balls.
 export interface BallMessage extends Delivery {
   type: 'ball';

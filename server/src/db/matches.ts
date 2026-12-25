@@ -36,6 +36,16 @@ export async function createMatchIfMissing(id: string, title: string): Promise<v
   );
 }
 
+// Simulated matches are created by admins. Only the newest are kept (with their balls), so
+// they cannot fill the database.
+export async function deleteOldMatches(keep: number): Promise<void> {
+  await pool.query(
+    `DELETE FROM matches WHERE id <> 'demo' AND status <> 'live' AND id NOT IN
+       (SELECT id FROM matches WHERE id <> 'demo' ORDER BY created_at DESC LIMIT $1)`,
+    [keep],
+  );
+}
+
 export async function setCycle(id: string, cycle: number): Promise<void> {
   await pool.query('UPDATE matches SET cycle = $2 WHERE id = $1', [id, cycle]);
 }
