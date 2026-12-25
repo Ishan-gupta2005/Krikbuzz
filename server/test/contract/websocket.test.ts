@@ -31,7 +31,7 @@ function connect(query: string) {
   const closed = new Promise<number>((done) => ws.on('close', done));
   // Waits until the messages received so far satisfy a condition.
   const until = (condition: (all: ServerMessage[]) => boolean) =>
-    expect.poll(() => condition(messages), { timeout: 3000, interval: 5 }).toBe(true);
+    expect.poll(() => condition(messages), { timeout: 10_000, interval: 5 }).toBe(true);
   const seqs = () => messages.flatMap((m) => (m.type === 'ball' ? [m.seq] : []));
   return { ws, messages, closed, until, seqs };
 }

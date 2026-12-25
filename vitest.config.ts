@@ -14,6 +14,10 @@ export default defineConfig({
           env,
           include: ['server/test/contract/*.test.ts'],
           globalSetup: 'server/test/contract/globalSetup.ts',
+          // These wait for a real database, so they get more time and fewer run at once.
+          testTimeout: 20_000,
+          maxWorkers: 2,
+          sequence: { groupOrder: 1 }, // after the unit tests
         },
       },
     ],

@@ -29,6 +29,10 @@ export function publish(matchId: string, message: ServerMessage): void {
     .catch((err) => console.error(`Publish failed for match ${matchId}:`, err));
 }
 
+export function hasFans(matchId: string): boolean {
+  return (rooms.get(matchId)?.clients.size ?? 0) > 0;
+}
+
 async function publishBall(matchId: string, room: Room, ball: BallMessage): Promise<void> {
   if (ball.seq <= room.lastSeq) return; // already sent
 
@@ -49,6 +53,12 @@ function sendBall(room: Room, ball: BallMessage): void {
 }
 
 function fanOut(room: Room, message: ServerMessage): void {
+  if (message.type === 'commentary') {
+    // Keep the line with the ball in memory, so fans who reconnect get it too.
+    const index = room.recent.findIndex((ball) => ball.seq === message.ballSeq);
+    const ball = room.recent[index];
+    if (ball) room.recent[index] = { ...ball, commentary: message.text, commentarySource: message.source };
+  }
   const outgoing = toOutgoing(message);
   for (const client of room.clients) deliver(client, outgoing);
 }

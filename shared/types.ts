@@ -52,6 +52,7 @@ export interface BallMessage extends Delivery {
   isWicket: boolean;
   score: Score; // the innings score after this ball
   commentary: string | null; // arrives later, in its own message
+  commentarySource: 'ai' | 'template' | null;
   ts: string;
 }
 
@@ -87,6 +88,7 @@ export interface ChatMessage {
 export type ServerMessage =
   | BallMessage
   | { type: 'synced'; lastSeq: number } // replay is finished, live messages follow
+  | { type: 'commentary'; ballSeq: number; text: string; source: 'ai' | 'template' }
   | { type: 'chat'; message: ChatMessage }
   | { type: 'chat_deleted'; id: number }
   | { type: 'leaderboard'; top: LeaderboardEntry[] }; // sent when an over has been scored

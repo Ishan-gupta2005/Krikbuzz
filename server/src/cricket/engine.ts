@@ -1,4 +1,6 @@
 import type { BallMessage, InningsCard } from '../../../shared/types.ts';
+import { fillMissingCommentary, queueAiCommentary, wantsAiCommentary } from '../ai/commentary.ts';
+import { templateCommentary } from '../ai/templates.ts';
 import { deleteOldBalls, getCycleBalls, getLastBall, insertBall } from '../db/balls.ts';
 import { deleteOldChat } from '../db/chat.ts';
 import { getMatch, setCycle, setStatus } from '../db/matches.ts';
@@ -61,13 +63,19 @@ export async function playBall(live: LiveMatch): Promise<BallMessage> {
     isWicket: delivery.wicket !== null,
     score: toScore(updatedCard),
     commentary: null,
+    commentarySource: null,
     ts: new Date().toISOString(),
   };
+  if (!wantsAiCommentary(live.id)) {
+    message.commentary = templateCommentary(message);
+    message.commentarySource = 'template';
+  }
   await insertBall(message);
 
   live.lastSeq = message.seq;
   live.innings[card.innings - 1] = updatedCard;
   publish(live.id, message);
+  if (message.commentary === null) queueAiCommentary(message);
   if (isOverComplete(updatedCard, delivery) || isInningsOver(updatedCard)) scoreInBackground(live);
   return message;
 }
@@ -77,6 +85,15 @@ function scoreInBackground(live: LiveMatch): void {
   scoreFinishedOvers(live.id, live.cycle, [...live.innings]).catch((err) =>
     console.error(`Scoring failed for match ${live.id}:`, err),
   );
+}
+
+// Finishes background work that was lost if the server stopped in the middle of it.
+function catchUp(live: LiveMatch): void {
+  scoreInBackground(live);
+  const { lastSeq } = live; // newer balls are already being handled
+  getCycleBalls(live.id, live.cycle)
+    .then((balls) => fillMissingCommentary(balls.filter((ball) => ball.seq <= lastSeq)))
+    .catch((err) => console.error(`Commentary catch-up failed for match ${live.id}:`, err));
 }
 
 function currentInnings(live: LiveMatch): InningsCard {
@@ -125,7 +142,7 @@ export function startLoop(matchId: string, intervalMs: number): void {
     try {
       if (!live) {
         live = await loadLiveMatch(matchId);
-        scoreInBackground(live); // in case the server stopped before scoring an over
+        catchUp(live);
       }
       if (isMatchOver(live) && !repeat) {
         stopLoop(matchId);
