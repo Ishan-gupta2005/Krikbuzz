@@ -88,6 +88,11 @@ export const api = {
   deleteChat: (id: string, messageId: number, token: string) =>
     request<void>('DELETE', `${match(id)}/chat/${messageId}`, undefined, token),
 
+  pushKey: () => request<{ key: string | null }>('GET', '/push/key'),
+  subscribePush: (id: string, subscription: object) =>
+    request<{ expiresAt: string }>('POST', `${match(id)}/push`, subscription),
+  unsubscribePush: (id: string, endpoint: string) => request<void>('DELETE', `${match(id)}/push`, { endpoint }),
+
   ask: (id: string, question: string, token?: string) =>
     request<{ answer: string; grounded: boolean }>('POST', `${match(id)}/ask`, { question }, token),
 };

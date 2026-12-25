@@ -45,6 +45,7 @@ docker compose -f docker-compose.yml -f docker-compose.scale.yml up -d --build
 | `SIM_INTERVAL_MS` | no | Time between balls, 500 to 3000, default 2000 |
 | `REDIS_URL` | no | Only for more than one instance |
 | `GEMINI_API_KEY`, `GROQ_API_KEY` | no | Without them, commentary comes from templates, answers from fixed rules, and moderation from the word list |
+| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | no | For wicket alerts. Make a pair with `npx web-push generate-vapid-keys` |
 
 ### Scripts
 
@@ -71,7 +72,7 @@ docker compose -f docker-compose.yml -f docker-compose.scale.yml up -d --build
 | G2 | Innings summary with 3 highlights | works, with a template when no AI answers |
 | Bonus | Voice questions in "Ask the match", with a spoken answer | works in browsers with speech recognition (Chrome, Edge, Safari); hidden in others. The browser may send the audio to its maker to recognise it |
 | Bonus | Installable app, scorecard works offline | works after the first visit; a banner shows how old the score is |
-| Bonus | Push notifications for wickets | not built |
+| Bonus | Push notifications for wickets, for 30 minutes per tap on the bell | built, and tested in Chrome with real alerts. The bell shows only on a server that has VAPID keys. **Not switched on on the live link yet** |
 
 ## API
 
@@ -90,6 +91,8 @@ docker compose -f docker-compose.yml -f docker-compose.scale.yml up -d --build
 | `DELETE /api/matches/:id/chat/:messageId` | admin | |
 | `POST /api/matches/:id/ask` | optional | `{ answer, grounded }`; `grounded: false` means refused |
 | `POST /api/matches/:id/simulate` | admin | `{ action: "start" \| "restart" \| "stop", intervalMs }` |
+| `GET /api/push/key` | | `{ key }`, `null` if alerts are off on this server |
+| `POST`, `DELETE /api/matches/:id/push` | | switches wicket alerts for this browser on, `{ expiresAt }`, or off |
 | `WS /ws?matchId=<id>&since=<seq>` | | balls and other live messages |
 
 ### Conventions

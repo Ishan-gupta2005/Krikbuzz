@@ -5,14 +5,15 @@ import { ballChip } from '../match/overs.ts';
 import { BallChip } from './BallChip.tsx';
 import { Scorecard } from './Scorecard.tsx';
 import { EmptyState, Skeleton } from './States.tsx';
+import { WicketAlerts } from './WicketAlerts.tsx';
 
-export function LiveFeed({ state }: { state: MatchState }) {
+export function LiveFeed({ matchId, state }: { matchId: string; state: MatchState }) {
   const [view, setView] = useState<'balls' | 'scorecard'>('balls');
   if (!state.loaded) return <Skeleton rows={7} />;
 
   return (
     <>
-      <div className="flex gap-2 px-4 pt-3 lg:px-0">
+      <div className="flex flex-wrap items-center gap-2 px-4 pt-3 lg:px-0">
         {(['balls', 'scorecard'] as const).map((id) => (
           <button
             key={id}
@@ -25,6 +26,7 @@ export function LiveFeed({ state }: { state: MatchState }) {
             {id === 'balls' ? 'Ball by ball' : 'Scorecard'}
           </button>
         ))}
+        <WicketAlerts matchId={matchId} />
       </div>
       {view === 'scorecard' ? <Scorecard innings={state.innings} /> : <Balls balls={state.balls} summaries={state.summaries} />}
     </>

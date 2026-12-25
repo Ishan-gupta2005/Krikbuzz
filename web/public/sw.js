@@ -44,3 +44,18 @@ self.addEventListener('fetch', (event) => {
   if (event.request.mode === 'navigate' && !url.pathname.startsWith('/api')) event.respondWith(openPage(event.request));
   else if (url.pathname.startsWith('/assets/') || url.pathname === '/icon.svg') event.respondWith(openFile(event.request));
 });
+
+// --- Wicket alerts, sent by the server (push/wicketAlerts.ts). They arrive with the app closed too. ---
+
+self.addEventListener('push', (event) => {
+  const { title, body, url } = event.data.json();
+  // The same tag for all: a new wicket replaces the last alert. `renotify` still makes a sound.
+  event.waitUntil(
+    self.registration.showNotification(title, { body, tag: 'wicket', renotify: true, icon: '/icon-192.png', data: url }),
+  );
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  event.waitUntil(self.clients.openWindow(event.notification.data));
+});

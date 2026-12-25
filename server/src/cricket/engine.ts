@@ -7,6 +7,7 @@ import { deleteOldChat } from '../db/chat.ts';
 import { getMatch, setCycle, setStatus } from '../db/matches.ts';
 import { deleteOldSummaries } from '../db/summaries.ts';
 import { scoreFinishedOvers } from '../predictions/service.ts';
+import { sendWicketAlerts } from '../push/wicketAlerts.ts';
 import { publish } from '../realtime/bus.ts';
 import { applyBall, buildScorecard, isInningsOver, isOverComplete, newInnings, toScore } from '../../../shared/reducer.ts';
 import { nextBall } from './simulator.ts';
@@ -78,6 +79,7 @@ export async function playBall(live: LiveMatch): Promise<BallMessage> {
   live.innings[card.innings - 1] = updatedCard;
   publish(live.id, message);
   if (message.commentary === null) queueAiCommentary(message);
+  if (message.isWicket) sendWicketAlerts(message).catch((err) => console.error('Wicket alerts failed:', err));
   if (isOverComplete(updatedCard, delivery) || isInningsOver(updatedCard)) scoreInBackground(live);
   if (isInningsOver(updatedCard)) {
     summariseInnings(live.id, live.cycle, card.innings).catch((err) =>

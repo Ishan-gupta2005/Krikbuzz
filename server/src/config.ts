@@ -12,6 +12,9 @@ const envSchema = z.object({
   // Optional. Without a key, that provider is skipped.
   GEMINI_API_KEY: z.string().optional(),
   GROQ_API_KEY: z.string().optional(),
+  // Optional pair, for wicket alerts. Made with `npx web-push generate-vapid-keys`.
+  VAPID_PUBLIC_KEY: z.string().optional(),
+  VAPID_PRIVATE_KEY: z.string().optional(),
   PORT: z.coerce.number().int().default(3000),
   SIM_INTERVAL_MS: z.coerce.number().int().min(500).max(3000).default(2000),
 });
@@ -31,6 +34,9 @@ export const config = {
   redisUrl: env.REDIS_URL,
   geminiKey: env.GEMINI_API_KEY,
   groqKey: env.GROQ_API_KEY,
+  // Useful only together.
+  vapidPublicKey: env.VAPID_PRIVATE_KEY ? env.VAPID_PUBLIC_KEY || undefined : undefined,
+  vapidPrivateKey: env.VAPID_PRIVATE_KEY,
   port: env.PORT,
   simIntervalMs: env.SIM_INTERVAL_MS,
 };

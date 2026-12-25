@@ -105,6 +105,7 @@ judged better than no chat; an admin can delete messages. On the free plan Googl
 | `balls` | the event log | only commentary is ever added to a row; each ball carries the score after it |
 | `matches` | title, teams, status, `cycle` | the demo loops: each round is a new cycle, `seq` goes on |
 | `predictions` | one row per fan and over | unique on match, cycle, innings, over, user |
+| `push_subscriptions` | browsers that want wicket alerts | the address at the push service; ends after 30 minutes |
 | `users`, `chat_messages`, `innings_summaries` | | |
 
 43,000 balls a day would fill a free database in weeks. At the start of each cycle, balls older than the previous cycle
@@ -126,6 +127,17 @@ and all but the newest 500 chat messages are deleted.
   matches. If the leader dies, another instance takes over in about 10 seconds with the next `seq`.
 - **If Redis is down**, every instance plays. The primary key lets only one of them store each ball, so the log stays
   right. Balls can then reach some fans late.
+
+## Offline, alerts and voice
+
+- **Offline:** a small [service worker](web/public/sw.js) keeps the app's files, and the page saves the last state of the match in
+  `localStorage`. Without a network the scorecard opens with a banner that says how old it is. API answers are never cached
+  by the worker, so an old score cannot pass for a live one.
+- **Wicket alerts** ([wicketAlerts.ts](server/src/push/wicketAlerts.ts)): the leader sends them, so each fan gets one per wicket, and
+  in the background, so a slow push service cannot delay a ball. The browser tells the server which address to send to. A
+  visitor could name an internal address there, so [push.ts](server/src/http/routes/push.ts) accepts only the known push services.
+- **Voice** ([voice.ts](web/src/voice.ts)): the browser turns speech into text, and the text goes the same way as a typed question, with
+  the same checks. The server never gets any audio.
 
 ## Trade-offs
 

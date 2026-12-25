@@ -9,6 +9,7 @@ import { chatRouter } from './routes/chat.ts';
 import { healthRouter } from './routes/health.ts';
 import { matchesRouter } from './routes/matches.ts';
 import { predictionsRouter } from './routes/predictions.ts';
+import { pushRouter } from './routes/push.ts';
 import { simulateRouter } from './routes/simulate.ts';
 
 // The built web app. In development Vite serves it instead, so the folder may not exist.
@@ -23,7 +24,7 @@ export function createApp() {
   app.use(securityHeaders);
   app.use(express.json({ limit: '10kb' }));
 
-  app.use('/api', healthRouter, authRouter, matchesRouter, predictionsRouter, chatRouter, askRouter, simulateRouter);
+  app.use('/api', healthRouter, authRouter, matchesRouter, predictionsRouter, chatRouter, askRouter, pushRouter, simulateRouter);
   app.use('/api', notFound);
 
   if (existsSync(WEB_DIR)) {

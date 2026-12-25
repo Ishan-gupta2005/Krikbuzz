@@ -54,7 +54,7 @@ export function App() {
         <div className="flex min-h-0 flex-1 flex-col lg:flex-row lg:gap-6 lg:pb-6">
           {isWide && (
             <section aria-label="Live feed" className="min-h-0 flex-1 overflow-y-auto">
-              <LiveFeed state={state} />
+              <LiveFeed matchId={matchId} state={state} />
             </section>
           )}
           <main className="flex min-h-0 flex-1 flex-col lg:max-w-sm lg:flex-col-reverse lg:rounded-2xl lg:bg-turf">
@@ -65,7 +65,7 @@ export function App() {
               tabIndex={0}
               className="min-h-0 flex-1 overflow-y-auto"
             >
-              {panel === 'live' && <LiveFeed state={state} />}
+              {panel === 'live' && <LiveFeed matchId={matchId} state={state} />}
               {panel === 'predict' && <Predict key={session?.user.id} {...shared} state={state} />}
               {panel === 'table' && <Leaderboard {...shared} top={state.leaderboard} dispatch={dispatch} />}
               {panel === 'chat' && <Chat {...shared} messages={state.chat} dispatch={dispatch} />}
