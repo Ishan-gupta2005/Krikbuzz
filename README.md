@@ -127,22 +127,23 @@ The local run with two instances used two Node processes next to each other. In 
 replay, but one gap of 3402 ms, which is over the limit. The clock of Docker on that PC runs 8% slow and jumps, also in an empty
 container, so timings from there are not reliable.
 
-## How AI was used to build this
+## How this was built, and how AI was used
 
-I directed the work and Claude Code (Claude Opus) was my tool for it.
+I led this project from the brief to the live link, and used Claude Code as my development tool. What I was responsible for:
 
-**My part**
+- **Direction:** the riskiest part came first. The live feed and the replay had to work, tested, before any AI feature or bonus was started.
+- **Quality bar:** small files, plain functions, a comment wherever the reason is not obvious. If I could not explain it, it did not belong here.
+- **Proof before progress:** every step was tested before its own commit, and measured on the live link where it matters: 50 fans at once,
+  dropped connections, a killed server.
+- **Honesty:** AI provider limits were checked in their docs, not taken from an AI's memory. Every mistake was written down, and no feature is claimed
+  here that does not work on the live link.
+- **Production:** I set up the repository, the database, the hosting and the AI providers, and took the app live.
+- **Hands-on testing:** I used the live app as a fan would, and found a bug that every automated test had missed.
 
-- **Direction:** I had the project built from a written plan, in a fixed order: the live feed and replay first, then the AI features, bonuses last.
-- **Rules for the code:** small files and plain functions that I can explain line by line, and a comment wherever the reason is not obvious.
-- **Rules for the process:** every step tested and checked before its own commit, provider limits looked up in their docs and not
-  taken from the AI's memory, every mistake of the AI written down, and no feature claimed here that does not work on the live link.
-- **Deployment:** I set up the repository, the Supabase database, the Render service and the AI provider keys.
-- **Testing by hand:** I used the live app myself, and found a bug that every automated test had missed (the first one below).
+**Where AI was used:** Claude Code for implementation, tests and documents, within the rules above. Gemini and Groq inside the app, for commentary,
+"Ask the match", innings summaries and chat moderation.
 
-**Claude Code's part:** it wrote most of the code, tests and documents, ran the tests and load checks, and measured the live link.
-
-Some places where its first attempt was wrong, and what showed it:
+AI output was never trusted blindly. Some places where it was wrong, and how that was caught:
 
 - **Chat text came out backwards in my browser**, "iH" for "Hi", while all tests were green. I noticed it while using the chat. React
   wrote to the text field after every key, which could move the cursor to the start. Now the browser keeps the text until it is sent.
