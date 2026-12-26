@@ -129,11 +129,23 @@ container, so timings from there are not reliable.
 
 ## How AI was used to build this
 
-Claude Code (Claude Opus) wrote most of the code, tests and documents, working through a plan step by step. It also
-looked up the current limits of the AI providers. Each step was only committed after its tests ran.
+I directed the work and Claude Code (Claude Opus) was my tool for it.
+
+**My part**
+
+- **Direction:** I had the project built from a written plan, in a fixed order: the live feed and replay first, then the AI features, bonuses last.
+- **Rules for the code:** small files and plain functions that I can explain line by line, and a comment wherever the reason is not obvious.
+- **Rules for the process:** every step tested and checked before its own commit, provider limits looked up in their docs and not
+  taken from the AI's memory, every mistake of the AI written down, and no feature claimed here that does not work on the live link.
+- **Deployment:** I set up the repository, the Supabase database, the Render service and the AI provider keys.
+- **Testing by hand:** I used the live app myself, and found a bug that every automated test had missed (the first one below).
+
+**Claude Code's part:** it wrote most of the code, tests and documents, ran the tests and load checks, and measured the live link.
 
 Some places where its first attempt was wrong, and what showed it:
 
+- **Chat text came out backwards in my browser**, "iH" for "Hi", while all tests were green. I noticed it while using the chat. React
+  wrote to the text field after every key, which could move the cursor to the start. Now the browser keeps the text until it is sent.
 - **The chat tab blanked the whole app** while types, lint and unit tests were green. Walking through the app in a real
   Chrome showed it: an effect returned the promise of `scrollIntoView`, and React called it as a function.
 - **Fans on the second instance got no balls.** The two-instance script showed it: Redis was connected before the code
