@@ -129,7 +129,18 @@ container, so timings from there are not reliable.
 
 ## How this was built, and how AI was used
 
-I led this project from the brief to the live link, and used Claude Code as my development tool. What I was responsible for:
+I designed this project and led it from the brief to the live link, with Claude Code as my development tool.
+
+**My design.** Before there was any code, I wrote the plan that it follows: architecture, data model, message formats, build order and tests. The
+decisions that matter most:
+
+- **Every ball is an event** with a sequence number, stored before anybody sees it. Scoreboard, scorecard and AI facts are all computed from that log.
+- **Replay without gaps or duplicates:** a returning fan is registered first, new balls wait, and the missed ones are sent before them.
+- **The AI never supplies a number.** Code computes, the AI words it, and code checks the result. Without AI the app still works.
+- **Scaling out:** Redis carries the messages, and a lock that expires decides which instance plays the match.
+- **Predictions cannot be late:** checking the lock and saving are one SQL statement.
+
+**How I led the work**
 
 - **Direction:** the riskiest part came first. The live feed and the replay had to work, tested, before any AI feature or bonus was started.
 - **Quality bar:** small files, plain functions, a comment wherever the reason is not obvious. If I could not explain it, it did not belong here.
@@ -140,7 +151,7 @@ I led this project from the brief to the live link, and used Claude Code as my d
 - **Production:** I set up the repository, the database, the hosting and the AI providers, and took the app live.
 - **Hands-on testing:** I used the live app as a fan would, and found a bug that every automated test had missed.
 
-**Where AI was used:** Claude Code for implementation, tests and documents, within the rules above. Gemini and Groq inside the app, for commentary,
+**Where AI was used:** Claude Code for implementation, tests and documents, following my plan and rules. Gemini and Groq inside the app, for commentary,
 "Ask the match", innings summaries and chat moderation.
 
 AI output was never trusted blindly. Some places where it was wrong, and how that was caught:
@@ -153,10 +164,13 @@ AI output was never trusted blindly. Some places where it was wrong, and how tha
   that waits for the connection event ran.
 - **AI commentary told a story the data does not hold**: "gets off the mark" for a batter who already had runs, "finishes the
   over" in the middle of one. Reading 60 real lines showed it. These lines are now test cases, and the check refuses them.
-- **"Every number must be in the facts" was too weak a check for AI answers**, because it let one player have another
-  player's runs. Now numbers in a sentence about a player must come from that player's own line.
 - **Every reconnecting fan cost a database query**, although the design said the replay comes from memory. A load run on an
   overloaded machine showed it. Now a crowd shares one read, and a test counts the queries.
+
+Where measuring changed my design:
+
+- **"Every number must be in the facts" was too weak a check for AI answers**, because it let one player have another
+  player's runs. Now numbers in a sentence about a player must come from that player's own line.
 - **The planned ball interval of 2.5 seconds** broke the 3 second limit when one database write was slow. The load script
   measured it. The interval is now 2 seconds.
 - **The planned one AI call per ball** did not fit any current free plan. Now one call covers about five balls.
