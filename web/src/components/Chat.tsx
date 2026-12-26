@@ -3,6 +3,7 @@ import type { ChatMessage } from '../../../shared/types.ts';
 import { api, ApiError, type Session } from '../api.ts';
 import type { Action } from '../match/matchState.ts';
 import { EmptyState, ErrorState, Skeleton } from './States.tsx';
+import { TextBox } from './TextBox.tsx';
 
 interface Props {
   matchId: string;
@@ -14,11 +15,11 @@ interface Props {
 
 export function Chat({ matchId, session, onNeedLogin, messages, dispatch }: Props) {
   const [loadError, setLoadError] = useState('');
-  const [text, setText] = useState('');
   const [notice, setNotice] = useState('');
   const [waitSeconds, setWaitSeconds] = useState(0);
   const [busy, setBusy] = useState(false);
   const end = useRef<HTMLDivElement>(null);
+  const input = useRef<HTMLInputElement>(null);
 
   const load = useCallback(() => {
     api.chat(matchId).then(
@@ -45,13 +46,14 @@ export function Chat({ matchId, session, onNeedLogin, messages, dispatch }: Prop
   async function send(event: SubmitEvent) {
     event.preventDefault();
     if (!session) return onNeedLogin();
-    if (!text.trim()) return;
+    const box = input.current!;
+    if (!box.value.trim()) return;
     setBusy(true);
     setNotice('');
     try {
-      const { message } = await api.sendChat(matchId, text, session.token);
+      const { message } = await api.sendChat(matchId, box.value, session.token);
       dispatch({ type: 'chat', message });
-      setText('');
+      box.value = '';
     } catch (err) {
       if (err instanceof ApiError && err.status === 429) setWaitSeconds(err.retryAfterSeconds);
       else setNotice((err as Error).message);
@@ -98,14 +100,7 @@ export function Chat({ matchId, session, onNeedLogin, messages, dispatch }: Prop
           {waitSeconds > 0 ? `Slow down a little. You can send again in ${waitSeconds} s.` : notice}
         </p>
         <div className="mt-1 flex gap-2">
-          <input
-            aria-label="Your message"
-            placeholder={session ? 'Say something' : 'Log in to chat'}
-            value={text}
-            maxLength={280}
-            onChange={(event) => setText(event.target.value)}
-            className="min-h-11 min-w-0 flex-1 rounded-full border border-line bg-night px-4 text-base placeholder:text-dim"
-          />
+          <TextBox ref={input} label="Your message" placeholder={session ? 'Say something' : 'Log in to chat'} maxLength={280} />
           <button
             disabled={busy || waitSeconds > 0}
             className="min-h-11 rounded-full bg-lamp px-5 font-semibold text-night disabled:opacity-60"

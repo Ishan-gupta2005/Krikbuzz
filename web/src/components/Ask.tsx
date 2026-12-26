@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { api, type Session } from '../api.ts';
 import { canListen, speak, useVoiceQuestion } from '../voice.ts';
+import { TextBox } from './TextBox.tsx';
 
 const SUGGESTIONS = ['Who is the top scorer?', 'Who is the best bowler?', "What's the run rate?", 'What happened in the last over?'];
 
@@ -13,7 +14,7 @@ interface Exchange {
 
 export function Ask({ matchId, session }: { matchId: string; session: Session | null }) {
   const [exchanges, setExchanges] = useState<Exchange[]>([]);
-  const [text, setText] = useState('');
+  const input = useRef<HTMLInputElement>(null);
   const busy = exchanges[0]?.answer === null;
   // A spoken question gets a spoken answer, a typed one does not.
   const voice = useVoiceQuestion((question) => void ask(question, true));
@@ -21,7 +22,7 @@ export function Ask({ matchId, session }: { matchId: string; session: Session | 
   async function ask(question: string, aloud = false) {
     if (!question.trim() || busy) return;
     const id = Date.now();
-    setText('');
+    input.current!.value = '';
     setExchanges((old) => [{ id, question, answer: null, outcome: 'answered' }, ...old]);
     let result: Pick<Exchange, 'answer' | 'outcome'>;
     try {
@@ -34,6 +35,11 @@ export function Ask({ matchId, session }: { matchId: string; session: Session | 
     if (aloud && result.answer) speak(result.answer);
   }
 
+  function listen() {
+    input.current!.value = ''; // makes room for the spoken words, shown as the placeholder
+    voice.start();
+  }
+
   return (
     <div className="p-4">
       <h2 className="font-board text-3xl leading-none font-bold">Ask the match</h2>
@@ -42,18 +48,16 @@ export function Ask({ matchId, session }: { matchId: string; session: Session | 
       <form
         onSubmit={(event) => {
           event.preventDefault();
-          void ask(text);
+          void ask(input.current!.value);
         }}
         className="mt-4 flex gap-2"
       >
-        <input
-          aria-label="Your question"
-          placeholder={voice.listening ? 'Listening…' : 'Ask about this match'}
-          value={voice.listening ? voice.heard : text}
+        <TextBox
+          ref={input}
+          label="Your question"
+          placeholder={voice.listening ? voice.heard || 'Listening…' : 'Ask about this match'}
           readOnly={voice.listening}
           maxLength={300}
-          onChange={(event) => setText(event.target.value)}
-          className="min-h-11 min-w-0 flex-1 rounded-full border border-line bg-night px-4 text-base placeholder:text-dim"
         />
         {canListen && (
           <button
@@ -61,7 +65,7 @@ export function Ask({ matchId, session }: { matchId: string; session: Session | 
             aria-label={voice.listening ? 'Stop listening' : 'Ask by voice'}
             aria-pressed={voice.listening}
             disabled={busy}
-            onClick={voice.listening ? voice.stop : voice.start}
+            onClick={voice.listening ? voice.stop : listen}
             className={`grid size-11 shrink-0 place-items-center rounded-full disabled:opacity-60 ${
               voice.listening ? 'animate-pulse bg-wicket text-night' : 'bg-turf-light text-chalk hover:bg-line'
             }`}
