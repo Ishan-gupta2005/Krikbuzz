@@ -133,8 +133,8 @@ I led this project from the brief to the live link, and used Claude Code as my d
 
 - **Direction:** the riskiest part came first. The live feed and the replay had to work, tested, before any AI feature or bonus was started.
 - **Quality bar:** small files, plain functions, a comment wherever the reason is not obvious. If I could not explain it, it did not belong here.
-- **Proof before progress:** every step was tested before its own commit, and measured on the live link where it matters: 50 fans at once,
-  dropped connections, a killed server.
+- **Proof before progress:** every step was tested before its own commit. 50 fans at once and dropped connections were measured on the
+  live link, and a killed server with two local instances.
 - **Honesty:** AI provider limits were checked in their docs, not taken from an AI's memory. Every mistake was written down, and no feature is claimed
   here that does not work on the live link.
 - **Production:** I set up the repository, the database, the hosting and the AI providers, and took the app live.
