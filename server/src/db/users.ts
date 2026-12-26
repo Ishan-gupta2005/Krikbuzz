@@ -43,3 +43,8 @@ export async function saveSeedUser({ email, name, passwordHash }: NewUser, role:
     [email, name, passwordHash, role],
   );
 }
+
+// scripts/smoke.mjs signs up a new fan on every run. Predictions and chat messages go with the user.
+export async function deleteSmokeTestUsers(): Promise<void> {
+  await pool.query("DELETE FROM users WHERE email LIKE 'smoke-%@example.test'");
+}

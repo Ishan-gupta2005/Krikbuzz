@@ -1,7 +1,10 @@
 import { randomUUID } from 'node:crypto';
 import request from 'supertest';
 import { describe, expect, test } from 'vitest';
+import { seed } from '../../src/db/seed.ts';
+import { createUser, findUserById } from '../../src/db/users.ts';
 import { createApp } from '../../src/http/app.ts';
+import { createTestUser } from './helpers.ts';
 
 const app = createApp();
 const newEmail = () => `${randomUUID()}@Example.test`;
@@ -56,4 +59,12 @@ describe('sign up and log in', () => {
       expect(res.body.code).toBe('BAD_REQUEST');
     },
   );
+});
+
+test('a start removes the fans of old smoke tests, and nobody else', async () => {
+  const smoke = await createUser({ email: `smoke-${Date.now()}@example.test`, name: 'Smoke Test', passwordHash: 'unused' });
+  const fan = await createTestUser('Smoke Test');
+  await seed();
+  expect(await findUserById(smoke!.id)).toBeNull();
+  expect(await findUserById(fan.id)).not.toBeNull();
 });
